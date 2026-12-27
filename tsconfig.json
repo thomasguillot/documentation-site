@@ -1,0 +1,12 @@
+{
+	"extends": "astro/tsconfigs/base",
+	"compilerOptions": {
+		"strictNullChecks": true,
+		"noImplicitAny": false,
+		"jsx": "react-jsx",
+		"jsxImportSource": "react",
+		"types": [
+			"node"
+		]
+	}
+}

@@ -1,0 +1,9 @@
+/node_modules/
+/example/dist/
+/example/dist-draft/
+/example/dist-old/
+/example/compare/
+/example/generated/
+/example/node_modules/
+.*/
+!.github/
