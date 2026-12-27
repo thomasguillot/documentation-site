@@ -8,21 +8,18 @@ import mdx from '@astrojs/mdx';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
-import { measureName } from './letters.mjs';
+import { lookFile, nameOf, ownFile } from './name.mjs';
 import { complete, isDraft, output, readJson, root } from './config.mjs';
 
 const here = ( path ) => fileURLToPath( new URL( path, import.meta.url ) );
 const PAGES = { '/404': '404.astro', '/docs': 'docs.astro', '/[...page]': 'page.astro', '/favicon.ico': 'favicon.ico.ts', '/favicon.svg': 'favicon.svg.ts', '/robots.txt': 'robots.txt.ts', '/search.json': 'search.json.ts' };
-
-const lookFile = () => ( existsSync( join( root, 'generated/styles/look.css' ) ) ? join( root, 'generated/styles/look.css' ) : here( './styles/neutral.css' ) );
-const ownFile = () => ( existsSync( join( root, 'look.css' ) ) ? join( root, 'look.css' ) : here( './styles/empty.css' ) );
 
 /** Everything that the components know about the site. */
 const facts = async ( site ) => ( {
 	site,
 	isDraft,
 	mark: existsSync( join( root, 'mark.svg' ) ) ? readFileSync( join( root, 'mark.svg' ), 'utf8' ) : '',
-	name: await measureName( site.name, [ lookFile(), ownFile() ].map( ( file ) => readFileSync( file, 'utf8' ) ).join( '\n' ), ( address ) => join( root, 'generated/public', address ) ),
+	name: await nameOf( site ),
 	product: readJson( 'generated/data/product.json', site.product ?? {} ),
 	versions: readJson( 'generated/data/versions.json', [] ),
 	choices: readJson( 'generated/data/choices.json', null ),

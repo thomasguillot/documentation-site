@@ -108,8 +108,9 @@ test( 'a token with a wrong name is noticed', look.status !== 0 && look.stderr.i
 
 /* The footer names the site in full width, and the other sites that the config lists. */
 
-const names = { long: 'The Lampwick Company of Quiet Evenings', short: 'Glo', real: 'Simply Quiggly', plain: 'Lampwick' };
+const names = { long: 'The Lampwick Company of Quiet Evenings', short: 'Gl', joined: 'The Lampwick 👩‍👩‍👧', accents: 'Lampe Ste\u{301}', real: 'Simply Quiggly', plain: 'Lampwick' };
 const family = [ [ 'friend', true ], [ 'stranger', true ], [ 'later', false ] ].map( ( [ slug, out ] ) => ( { slug, name: slug.toUpperCase(), address: `https://${ slug }.example`, tagline: 'Another lamp.', port: 4499, out } ) );
+const lastOf = { long: 's', short: 'l', joined: '👩‍👩‍👧', accents: 'é', real: 'y', plain: 'k' };
 const { chromium: browserOf } = await import( 'playwright-core' );
 const viewer = await browserOf.launch();
 for ( const [ key, name ] of Object.entries( names ) ) {
@@ -135,10 +136,12 @@ for ( const [ key, name ] of Object.entries( names ) ) {
 			const last = text.getNumberOfChars() - 1;
 			const { a: scale, e: shift } = text.getScreenCTM();
 			const [ drawing, line ] = [ '.foot__name svg', '.foot__cols' ].map( ( selector ) => document.querySelector( selector ).getBoundingClientRect() );
-			return { name: [ drawing.left, drawing.right ], line: [ line.left, line.right ], letters: [ text.getStartPositionOfChar( 0 ).x, text.getEndPositionOfChar( last ).x ].map( ( x ) => x * scale + shift ), type: 100 * scale, isOneLine: text.getExtentOfChar( 0 ).y === text.getExtentOfChar( last ).y, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+			return { name: [ drawing.left, drawing.right ], line: [ line.left, line.right ], letters: [ text.getStartPositionOfChar( 0 ).x, text.getEndPositionOfChar( last ).x ].map( ( x ) => x * scale + shift ), type: 100 * scale, isOneLine: text.getExtentOfChar( 0 ).y === text.getExtentOfChar( last ).y, height: drawing.height, last: text.querySelector( 'tspan' ).textContent, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
 		} );
+		// Two letters would be higher than a page. The limit is 22 times the size of the text.
+		const isLimited = key === 'short' && width > 700;
 		const isNear = ( a, b, room ) => Math.abs( a - b ) <= room;
-		if ( ! isNear( seen.name[ 0 ], seen.line[ 0 ], 1 ) || ! isNear( seen.name[ 1 ], seen.line[ 1 ], 1 ) || ! isNear( seen.letters[ 0 ], seen.line[ 0 ], seen.type * 0.1 ) || ! isNear( seen.letters[ 1 ], seen.line[ 1 ], seen.type * 0.1 ) || ! seen.isOneLine || seen.sideways > 0 ) {
+		if ( ! isNear( seen.name[ 0 ], seen.line[ 0 ], 1 ) || ! isNear( seen.name[ 1 ], seen.line[ 1 ], 1 ) || ! isNear( seen.letters[ 0 ], seen.line[ 0 ], seen.type * 0.1 ) || ( isLimited ? seen.letters[ 1 ] > seen.line[ 1 ] : ! isNear( seen.letters[ 1 ], seen.line[ 1 ], seen.type * 0.1 ) ) || seen.height > 352.5 || seen.last !== lastOf[ key ] || ! seen.isOneLine || seen.sideways > 0 ) {
 			wrongAt.push( width + ' ' + JSON.stringify( seen ) );
 		}
 		await window.close();
@@ -146,6 +149,22 @@ for ( const [ key, name ] of Object.entries( names ) ) {
 	test( `the name fills the footer on one line, ${ name }`, ! wrongAt.length, wrongAt.join( '\n' ) );
 }
 await viewer.close();
+const { measureName } = await import( '../src/letters.mjs' );
+const styled = ( tracking ) => `:root { --wordmark-font: Arial; --display-tracking: ${ tracking }; }`;
+const lengths = await Promise.all( [ '-0.02em', '-2px', '-0.125rem', '0', 'normal' ].map( async ( tracking ) => ( await measureName( 'Lampwick', styled( tracking ), String ) ).length.toFixed( 4 ) ) );
+test( 'the space between letters can be in em, px and rem', lengths[ 0 ] === lengths[ 1 ] && lengths[ 1 ] === lengths[ 2 ] && lengths[ 3 ] === lengths[ 4 ] && lengths[ 0 ] < lengths[ 3 ], lengths.join( ' ' ) );
+for ( const [ key, css, files, expected ] of [
+	[ 'a space in another unit', ':root { --display-tracking: 2ch; }', {}, /--display-tracking is "2ch"\. Write it in em, rem or px/ ],
+	[ 'a damaged typeface', '@font-face { font-family: Broken; src: url("/fonts/broken.woff2"); } :root { --wordmark-font: Broken; }', { 'broken.woff2': 'wOF2 and nothing else' }, /The typeface .*broken\.woff2 cannot be read/ ],
+	[ 'a file that is no typeface', '@font-face { font-family: Broken; src: url("/fonts/broken.ttf"); } :root { --wordmark-font: Broken; }', { 'broken.ttf': 'words' }, /The typeface .*broken\.ttf cannot be read/ ],
+] ) {
+	const folder = fresh( 'type-' + expected.source.length );
+	mkdirSync( join( folder, 'generated/public/fonts' ), { recursive: true } );
+	writeFileSync( join( folder, 'look.css' ), css );
+	Object.entries( files ).forEach( ( [ file, body ] ) => writeFileSync( join( folder, 'generated/public/fonts', file ), body ) );
+	const answer = siteIn( folder, 'build' );
+	test( key + ' gets a clear message', answer.status !== 0 && expected.test( said( answer ) ) && ! /\n\s+at /.test( said( answer ) ), said( answer ) );
+}
 
 const inFolder = fresh( 'folder', [ [ 'https://lampwick.example', 'https://me.example/docs/' ], [ "	readers:", "	moved: { '/old/': '/install/' },\n	readers:" ] ] );
 const third = siteIn( inFolder, 'build' );

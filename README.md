@@ -81,6 +81,8 @@ The tokens and their plain values are in [`src/styles/neutral.css`](src/styles/n
 
 A site for a WordPress theme can take its design from the theme, and follow it. `themeDesign` in `documentation-site/wordpress` writes `generated/styles/look.css`, which replaces the plain values.
 
+`--foot-name-height` is the largest height of the name in the footer, which fills the width until it gets there. `--display-tracking` takes em, rem or px.
+
 Open `/draft/components/` in a draft to see every part of a page at once.
 
 ## Docs in another repository

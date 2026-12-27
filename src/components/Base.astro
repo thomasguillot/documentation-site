@@ -13,12 +13,9 @@ const canonical = new URL( Astro.url.pathname, Astro.site );
 const pathname = here( Astro.url );
 const isHome = pathname === '/';
 const fullTitle = isHome ? `${ site.name }: ${ title }` : `${ title.replace( ' ' + site.name, '' ) } | ${ site.name }`;
-// The type of the name is 100 units high, and the box is the one that its letters fill.
+// Browsers do not agree on the space behind the last letter, so that one is apart and has none. The type of the name is 100 units high, and the box is the one that its letters fill.
 const inUnits = ( value: number ) => Math.round( value * 10000 ) / 100;
 const box = [ name.box.x, name.box.y, name.box.width, name.box.height ].map( inUnits ).join( ' ' );
-// Browsers do not agree on the space behind the last letter, so it has none.
-const letters = [ ...name.text ];
-const lastLetter = letters.pop();
 const target = isDocs ? 'nd-page' : 'main';
 ---
 
@@ -70,7 +67,7 @@ const target = isDocs ? 'nd-page' : 'main';
 		{ isDocs ? <slot /> : <main id="main" tabindex="-1"><slot /></main> }
 		<footer class="foot">
 			<div class="wrap foot__in">
-				<p class="foot__name" aria-hidden="true"><svg viewBox={ box } preserveAspectRatio="xMinYMid" focusable="false"><text textLength={ inUnits( name.length ) } lengthAdjust="spacingAndGlyphs">{ letters.join( '' ) }<tspan>{ lastLetter }</tspan></text></svg></p>
+				<p class="foot__name" aria-hidden="true"><svg viewBox={ box } preserveAspectRatio="xMinYMid" focusable="false"><text textLength={ inUnits( name.length ) } lengthAdjust="spacingAndGlyphs">{ name.start }<tspan>{ name.last }</tspan></text></svg></p>
 				<div class="foot__cols">
 					<p>{ site.tagline }{ terms && ` ${ terms }${ site.license ? ', under the ' + site.license : '' }.` }{ product.version && ` These pages describe version ${ product.version }.` }</p>
 					<ul class="foot__links">

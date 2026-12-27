@@ -5,10 +5,13 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDraft, loadSite } from '../src/config.mjs';
 import { fingerprint, passFile } from '../src/files.mjs';
+import { needName } from '../src/name.mjs';
 import { astro } from './astro.mjs';
 
 const run = ( script ) => spawnSync( process.execPath, [ fileURLToPath( new URL( script, import.meta.url ) ) ], { stdio: 'inherit' } ).status ?? 1;
-const { slug, sources } = await loadSite();
+const site = await loadSite();
+const { slug, sources } = site;
+await needName( site );
 // Docs in this very folder have no version to wait for.
 if ( sources[ slug ]?.folder && run( 'docs.mjs' ) ) {
 	process.exit( 1 );
