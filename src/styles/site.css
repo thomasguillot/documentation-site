@@ -288,6 +288,7 @@ body:has(#nd-docs-layout) .foot { margin-block-start: 0; }
 .foot__name svg { display: block; height: auto; max-height: var(--foot-name-height); overflow: visible; width: 100%; }
 .foot__name text { fill: currentColor; font-family: var(--wordmark-font); font-size: 100px; font-weight: var(--wordmark-weight); letter-spacing: var(--display-tracking); white-space: pre; }
 .foot__name tspan { letter-spacing: 0; }
+.foot__name :is(text, tspan)::selection { fill: var(--background); }
 .foot__cols { border-block-start: 1px solid var(--border); display: grid; font-family: var(--font-ui); font-size: var(--small-size); gap: 1rem 2rem; line-height: 1.5; margin-block-start: 1.5rem; padding-block-start: 1.25rem; }
 .foot__text { display: grid; gap: 0.25rem; max-width: 50rem; text-wrap: pretty; }
 .foot__links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; list-style: none; padding: 0; }
