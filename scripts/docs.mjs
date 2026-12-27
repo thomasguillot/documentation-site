@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { structure } from 'fumadocs-core/mdx-plugins/remark-structure';
 import { loadSite, readJson, root } from '../src/config.mjs';
 import { folderOf, needFiles, replacement, stamp } from '../src/files.mjs';
-import { readPage, renderPage, runs, searchText, searchWords } from '../src/markdown.mjs';
+import { hiddenIn, readPage, renderPage, runs, searchText, searchWords } from '../src/markdown.mjs';
 
 const site = await loadSite();
 needFiles( { [ site.slug ]: [ 'docs' ] } );
@@ -65,6 +65,7 @@ for ( const page of pages ) {
 	}
 	// Without a page for the changelog, the site prints the one in readme.txt.
 	const source = [ 'CHANGELOG.md', 'readme.txt' ].includes( file ) ? '# Changelog\n\nWhat changed in each version.\n\n<!-- site: Changelog -->\n' : readFileSync( path, 'utf8' );
+	hiddenIn( source ).forEach( ( { problem, line } ) => say( problem, line ) );
 	const read = readPage( source );
 	if ( ! read ) {
 		say( 'must start with a title, and then a paragraph on what the page is about', 1 );

@@ -2,6 +2,7 @@
 // builds the site. So the page is written anew from what the parser found in it, and `runs` reads the result once more.
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { findHidden, isSeen } from './hidden.mjs';
 
 // The parser of the build itself: another version could read a page in another way, and miss what runs.
 const ofBuild = [ '@astrojs/mdx/package.json', '@astrojs/markdown-satteri', 'satteri' ].reduce( ( from, name ) => createRequire( from ).resolve( name ), import.meta.url );
@@ -43,6 +44,27 @@ export const searchWords = ( text ) => text.replaceAll( '&', '&amp;' ).replaceAl
 /** Where a page can lead in a slot: another site, a page or a section. */
 const isAddress = ( value ) => /^(https:\/\/[^\s]*|\/(?!\/)[^\s\\]*|#[^\s]*|\.{0,2}[\w%~-][\w%~./-]*(#[^\s]*)?)$/.test( value );
 const ADDRESSES = /^(action|address|data|formaction|href|link|path|poster|src|srcdoc|srcset|to|url)$/i;
+
+/** What a maintainer has to see in a pull request: hidden characters, also written as &#...; and links that show nothing to click. */
+export function hiddenIn( text ) {
+	const source = text.replace( /\r\n?/g, '\n' ).replace( /^\u{feff}/u, '' );
+	const found = findHidden( source );
+	/** A tag or a comment shows nothing. Other HTML shows as text. */
+	const shows = ( node ) => ( node.type === 'html' ? isSeen( node.value.split( HTML ).filter( ( part, index ) => ! ( index % 2 ) ).join( '' ) ) : [ 'image', 'imageReference' ].includes( node.type ) || isSeen( node.value ?? '' ) || Boolean( node.children?.some( shows ) ) );
+	const visit = ( node, at ) => {
+		const line = node.position?.start.line ?? at;
+		for ( const value of [ node.value, node.url, node.alt, node.title ] ) {
+			found.push( ...findHidden( value ?? '' ).map( ( item ) => ( { ...item, line } ) ) );
+		}
+		if ( [ 'link', 'linkReference' ].includes( node.type ) && ! node.children.some( shows ) ) {
+			found.push( { line, problem: 'has a link without words, which nobody sees' } );
+		}
+		node.children?.forEach( ( child ) => visit( child, line ) );
+	};
+	visit( markdownToMdast( source, { features: { frontmatter: false } } ), 1 );
+	// What is in the source is found on its line, and again in what the parser read.
+	return found.filter( ( item, index ) => found.findIndex( ( other ) => other.problem === item.problem && other.line === item.line ) === index );
+}
 
 /** The title of a page, the line on what it is about, and the rest. */
 export function readPage( text ) {

@@ -37,7 +37,7 @@ To see a change in a real site before it has a tag, install the folder there: `n
 
 - Nothing here is about one product: no name, no picture, no text, no color of a site. What only one site needs belongs to that site.
 - A page in Markdown is text, whoever wrote it. MDX is code, so nothing of a page may reach it as it is: `src/markdown.mjs` writes the page anew from what the parser found, and `runs` reads the result with the parser of the build and refuses everything that would run. A new thing that a page can have goes through both, with a hostile page in `scripts/test.mjs`. The search is another way out: `searchText` keeps HTML out of the index, and `src/lib/results.ts` draws only plain elements.
-- The text for programs is made from the built pages, never from the source of a page, so that nothing hidden gets in. A new part that a page can show needs its text in `src/text.mjs`.
+- The text for programs is made from the built pages, never from the source of a page, so that nothing hidden gets in. A new part that a page can show needs its text in `src/text.mjs`. All of it passes `seen` there, which uses `src/hidden.mjs`: put no text in a file another way.
 - The site makes no promise that its config does not make, such as a price or a license.
 - A link in a component starts at the top of the site, such as `/docs/`. To compare with the address of a page, use `here( Astro.url )`: the site can be in a folder.
 - The servers are for this computer only.

@@ -7,12 +7,18 @@ import remarkGfm from 'remark-gfm';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
 import { readJson } from './config.mjs';
+import { clean, cleanAddress, isSeen } from './hidden.mjs';
 
 /** Where the Markdown of a page is: /blocks/standings/ has /blocks/standings.md. */
 export const markdownOf = ( href ) => href.replace( /\/?$/, '.md' );
 
 const writer = unified().use( remarkGfm, { tablePipeAlign: false } ).use( remarkStringify, { bullet: '-', rule: '-', fences: true } );
-const reader = unified().use( rehypeRemark );
+/** 10^2 and H_2O: plain text has no other way to set a sign higher or lower. */
+const set = ( sign ) => ( state, node ) => {
+	const isLong = /\s/.test( textOf( node ) );
+	return [ { type: 'html', value: isLong ? sign + '(' : sign }, ...state.all( node ), ...( isLong ? [ { type: 'html', value: ')' } ] : [] ) ];
+};
+const reader = unified().use( rehypeRemark, { handlers: { sup: set( '^' ), sub: set( '_' ) } } );
 const parser = unified().use( rehypeParse );
 
 const element = ( tagName, children, properties = {} ) => ( { type: 'element', tagName, properties, children } );
@@ -29,6 +35,10 @@ function plain( node, address ) {
 	}
 	const { tagName, properties } = node;
 	const within = () => node.children.flatMap( ( child ) => plain( child, address ) );
+	// The box of a task list says whether it is done.
+	if ( tagName === 'input' && properties.type === 'checkbox' && properties.disabled ) {
+		return [ node ];
+	}
 	// The names of the themes that a live example is shown in.
 	if ( properties.dataThemePicker !== undefined ) {
 		const names = node.children.filter( ( child ) => child.tagName === 'label' ).map( textOf );
@@ -82,7 +92,24 @@ function readHtml( html, address ) {
 	return body && { title: textOf( title ).trim(), description: textOf( lead ).trim(), nodes: body.children.flatMap( ( child ) => plain( child, address ) ) };
 }
 
-const markdown = async ( children ) => writer.stringify( { type: 'root', children } );
+const hasWords = ( node ) => ( node.type !== 'html' && isSeen( node.value ?? node.alt ?? '' ) ) || Boolean( node.children?.some( hasWords ) );
+/** Every text on its way into a file passes here, code included. A link that shows no words goes, with its address. */
+function seen( node ) {
+	const out = { ...node };
+	for ( const key of [ 'value', 'alt', 'title', 'lang' ] ) {
+		if ( typeof out[ key ] === 'string' ) {
+			out[ key ] = clean( out[ key ] );
+		}
+	}
+	if ( out.url ) {
+		out.url = cleanAddress( clean( out.url ) );
+	}
+	if ( out.children ) {
+		out.children = out.children.map( seen ).filter( ( child ) => child.type !== 'link' || hasWords( child ) );
+	}
+	return out;
+}
+const markdown = async ( children ) => writer.stringify( seen( { type: 'root', children } ) );
 const paragraph = ( ...children ) => ( { type: 'paragraph', children } );
 const link = ( url, value ) => ( { type: 'link', url, children: [ text( value ) ] } );
 const heading = ( depth, value ) => ( { type: 'heading', depth, children: [ text( value ) ] } );

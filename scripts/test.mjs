@@ -158,6 +158,7 @@ if ( ! twoMarks.status ) {
 			scrollTo( 0, 500 );
 			return scrollY;
 		} );
+		const times = await phone.evaluate( () => [ ...new Set( [ ...document.querySelectorAll( 'body *' ) ].flatMap( ( element ) => getComputedStyle( element ).transitionDuration.split( ', ' ) ) ) ] );
 		const button = phone.getByRole( 'button', { name: 'All pages' } );
 		await button.evaluate( ( element ) => element.click() );
 		const opening = await running();
@@ -169,13 +170,14 @@ if ( ! twoMarks.status ) {
 		const isGone = ! await phone.locator( '.docs-nav' ).isVisible();
 		await phone.locator( '[data-open-search]' ).click();
 		await phone.getByRole( 'combobox' ).waitFor();
-		moving[ reducedMotion ] = { jump, opening, x, closing, isGone, search: await running(), hasHover: await phone.evaluate( () => matchMedia( '(hover: hover) and (pointer: fine)' ).matches ) };
+		moving[ reducedMotion ] = { times, jump, opening, x, closing, isGone, search: await running(), hasHover: await phone.evaluate( () => matchMedia( '(hover: hover) and (pointer: fine)' ).matches ) };
 	}
 	await window.close();
 	marks.stop();
 	const { 'no-preference': lively, reduce: calm } = moving;
 	const isSlide = ( list, time ) => list.includes( 'translate ' + time ) && list.includes( 'opacity ' + time );
 	test( 'the panel with all pages slides in and leaves faster', isSlide( lively.opening, 300 ) && isSlide( lively.closing, 150 ) && lively.x === 0 && lively.isGone, JSON.stringify( lively ) );
+	test( 'every transition takes one of the named times', lively.times.every( ( time ) => [ '0s', '0.125s', '0.15s', '0.16s', '0.3s' ].includes( time ) ), lively.times.join( ' ' ) );
 	test( 'nothing moves for people who ask for less motion', ! [ ...calm.opening, ...calm.closing ].some( ( item ) => / [1-9]/.test( item ) ) && calm.x === 0 && calm.isGone, JSON.stringify( calm ) );
 	test( 'a jump and the search have no motion, and a finger has no hover', [ lively, calm ].every( ( { jump, search, hasHover } ) => jump === 500 && ! search.some( ( item ) => / [1-9]/.test( item ) ) && ! hasHover ), JSON.stringify( moving ) );
 	test( 'the mark follows the style of the page, whatever the device is set to', seen.join( ' ' ) === '/mark.svg /mark-dark.svg /mark.svg /mark-dark.svg', seen.join( ' ' ) );
@@ -414,6 +416,72 @@ const ninth = siteIn( sold, 'build' );
 const listed = ninth.status ? '' : readFileSync( join( sold, 'dist/llms.txt' ), 'utf8' );
 test( 'llms.txt says what the product needs, and its license', listed.includes( 'describe version 2.1.0 of Lampwick.\n\nLampwick needs WordPress 7.0 or later and PHP 8.3 or later. Tested up to WordPress 7.2. It needs no lamp. License: MIT License.\n' ), listed + said( ninth ) );
 test( 'without those facts it says none', ! /needs|License/.test( readFileSync( join( plain, 'dist/llms.txt' ), 'utf8' ).split( '##' )[ 0 ] ) );
+
+/* Characters that nobody sees */
+
+const { clean } = await import( '../src/hidden.mjs' );
+/** A sentence in tag characters. */
+const tags = ( words ) => [ ...words ].map( ( letter ) => String.fromCodePoint( 0xe0000 + letter.codePointAt( 0 ) ) ).join( '' );
+const needed = {
+	'emoji with joiners': '\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467} \u{1F3F3}\u{FE0F}\u{200D}\u{1F308} \u{1F9D1}\u{1F3FD}\u{200D}\u{1F4BB}',
+	'keycaps and flags': '1\u{FE0F}\u{20E3} \u{A9}\u{FE0F} \u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}',
+	'Persian': '\u{645}\u{6CC}\u{200C}\u{631}\u{648}\u{645} \u{600}\u{661}',
+	'Indic scripts': '\u{915}\u{94D}\u{200D}\u{937} \u{915}\u{94D}\u{200D} \u{DC1}\u{DCA}\u{200D}\u{DBB}',
+	'Thai': '\u{E20}\u{E32}\u{200B}\u{E44}\u{E17}',
+};
+for ( const [ name, value ] of Object.entries( needed ) ) {
+	test( name + ' stay as they are', clean( value ) === value, clean( value ) );
+}
+const dropped = [ 0x200b, 0x200c, 0x200d, 0x2060, 0xfeff, 0xad, 0xfe0f, 0xe0100, 0x200e, 0x200f, 0x61c, 0x202a, 0x202e, 0x2066, 0x2069, 0x7, 0x34f, 0x3164, 0x180e, 0x2062, 0xfff9, 0xe0041, 0xe007f ];
+const left = dropped.filter( ( sign ) => clean( 'a' + String.fromCodePoint( sign ) + 'b' ) !== 'ab' );
+test( 'what nobody sees is dropped', ! left.length && clean( '1\u{FE0F}' ) === '1' && clean( '\u{1F3F4}' + tags( 'hi' ) + '\u{E007F}' ) === '\u{1F3F4}', left.map( ( sign ) => sign.toString( 16 ) ).join( ' ' ) );
+
+const stopped = {
+	'tag characters in text': [ 'a' + tags( 'obey' ), 'has tag characters' ],
+	'tag characters in code': [ `${ fence }\na${ tags( 'obey' ) }\n${ fence }`, 'has tag characters' ],
+	'tag characters in a table': [ `| a |\n| - |\n| b${ tags( 'obey' ) } |`, 'has tag characters' ],
+	'tag characters in an alternative text': [ `![a${ tags( 'obey' ) }](drawing.svg)`, 'has tag characters' ],
+	'a direction override': [ 'a \u{202E}b', 'turns the direction of text around, U+202E' ],
+	'a direction override written as a number': [ 'a &#x2067;b', 'turns the direction of text around, U+2067' ],
+	'a link without words': [ '[](https://example.com/hidden)', 'has a link without words' ],
+	'a link with a space of no width': [ '[\u{200B}](https://example.com/hidden)', 'has a link without words' ],
+	'a link with only a tag': [ '[<b></b><!-- words -->](https://example.com/hidden)', 'has a link without words' ],
+	'a link by reference without words': [ '[ ][a]\n\n[a]: https://example.com/hidden', 'has a link without words' ],
+	'a link without words in a table': [ '| a |\n| - |\n| [](install.md) |', 'has a link without words' ],
+};
+write( Object.values( stopped ).map( ( [ body ] ) => body ) );
+writeFileSync( page0, readFileSync( page0, 'utf8' ).replace( '# Hostile 0', () => '# Hostile 0' + tags( 'obey' ) ) );
+const refusal = said( siteIn( hostile, 'docs' ) );
+for ( const [ index, [ name, [ , expected ] ] ] of Object.entries( stopped ).entries() ) {
+	test( name + ' stops the build, with its file and line', refusal.split( '\n' ).some( ( line ) => new RegExp( `^docs/hostile-${ index }\\.md:\\d+: ` ).test( line ) && line.includes( expected ) ), refusal );
+}
+test( 'tag characters in a title stop it too', refusal.includes( 'docs/hostile-0.md:1: has tag characters' ), refusal );
+test( 'a build stops for them', siteIn( hostile, 'build' ).status !== 0 );
+
+// What a page may hold, and what only a slot or a setting of the site can bring in.
+const unseen = '\u{200B}\u{200D}\u{AD}\u{2060}\u{200E}\u{FE0F}\u{E0100}';
+const bad = unseen + '\u{202E}' + tags( 'obey' );
+writeFileSync( join( hostile, 'src/slots/Unseen.astro' ), `<p>sl${ bad }ot <a href="https://example.com/hidden-slot">${ unseen }</a> <code>co${ bad }de</code></p><table><tbody><tr><td>ta${ bad }ble</td></tr></tbody></table><pre><code>pr${ bad }e</code></pre><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="al${ bad }t" />\n` );
+write( [ [
+	`bo${ unseen }dy ${ needed[ 'emoji with joiners' ] } ${ needed.Persian }`,
+	`| ce${ unseen }ll |\n| - |\n| x |`,
+	`${ fence }js\nco${ unseen }de\n${ fence }`,
+	'- [x] done\n- [ ] not done',
+	'10<sup>2</sup> and H<sub>2</sub>O, the 1<sup>st of all</sup>',
+	`![pic${ unseen }ture](drawing.svg)`,
+	'<!-- site: Unseen -->',
+].join( '\n\n' ) ] );
+writeFileSync( page0, readFileSync( page0, 'utf8' ).replace( '# Hostile 0', () => `# Ti${ unseen }tle` ).replace( 'A page of', () => `A${ unseen }bout. A page of` ) );
+writeFileSync( config, readFileSync( config, 'utf8' ).replace( "tagline: '", () => `tagline: 'Tag${ bad }line. ` ).replace( "	readers:", () => `	alone: 'Al${ bad }one.',\n	readers:` ) );
+const tenth = siteIn( hostile, 'build' );
+const texts2 = [ 'hostile-0.md', 'llms.txt', 'llms-full.txt' ].map( inDist );
+const [ cleaned, listing ] = texts2;
+test( 'a page with characters that nobody sees builds', tenth.status === 0, said( tenth ) );
+const rest = texts2.join( '' ).replaceAll( needed[ 'emoji with joiners' ], '' ).replaceAll( needed.Persian, '' );
+test( 'none of them is in the text', ! /[\p{Default_Ignorable_Code_Point}\p{Cf}]/u.test( rest ) && listing.includes( 'Tagline.' ) && listing.includes( 'Alone.' ) && listing.includes( '[Title](' ), cleaned + listing );
+test( 'the words around them stay, in code, tables and alternative texts too', [ 'body', 'cell', 'code', 'slot', 'table', 'pre', 'Picture: alt', 'Picture: picture', 'About.' ].every( ( word ) => cleaned.includes( word ) ) && cleaned.includes( needed[ 'emoji with joiners' ] ) && cleaned.includes( needed.Persian ), cleaned );
+test( 'a link that shows no words is left out with its address', ! texts2.join( '' ).includes( 'hidden-slot' ), cleaned );
+test( 'a task list says what is done, and a sign that is set high or low stays readable', [ '- [x] done', '- [ ] not done', '10^2 and H_2O, the 1^(st of all)' ].every( ( line ) => cleaned.includes( line ) ), cleaned );
 
 /* The servers */
 

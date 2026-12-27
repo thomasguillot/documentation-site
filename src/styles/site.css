@@ -28,6 +28,9 @@
 	--animate-fd-dialog-out: none;
 	--animate-fd-fade-in: none;
 	--animate-fd-fade-out: none;
+	--animate-pulse: none;
+	--default-transition-duration: var(--motion-hover);
+	--default-transition-timing-function: ease;
 }
 
 @layer base {
@@ -403,6 +406,9 @@ body:has(#nd-docs-layout) .foot { margin-block-start: 0; }
 	.menu a, .docs-nav a, .starts a, [data-card], .picker span { transition: background-color var(--motion-hover) ease, border-color var(--motion-hover) ease, color var(--motion-hover) ease; }
 	.button, .search-button { transition: background-color var(--motion-hover) ease, border-color var(--motion-hover) ease, color var(--motion-hover) ease, scale var(--motion-press) var(--motion-ease-out); }
 	:is(.button, .search-button):active { scale: 0.97; }
+}
+@media (prefers-reduced-motion: no-preference) {
+	[class*='duration-'], .shiki.has-focused .line { transition-duration: var(--motion-hover) !important; }
 }
 @media (prefers-reduced-motion: reduce) {
 	*, ::before, ::after, ::backdrop { animation-duration: 0.01ms !important; transition-duration: 0s !important; }
