@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const example = fileURLToPath( new URL( '../example', import.meta.url ) );
 const command = fileURLToPath( new URL( '../bin/site.mjs', import.meta.url ) );
@@ -48,7 +48,7 @@ test( 'the draft passes the audit', draft.status === 0 && audit.status === 0, dr
 const { neutral } = await import( '../src/look.mjs' );
 const used = [ ...new Set( [ ...readFileSync( new URL( '../src/styles/site.css', import.meta.url ), 'utf8' ).matchAll( /var\(--([\w-]+)/g ) ].map( ( match ) => match[ 1 ] ) ) ];
 const own = readFileSync( new URL( '../src/styles/site.css', import.meta.url ), 'utf8' );
-const lost = used.filter( ( name ) => ! ( name in neutral ) && ! own.includes( `--${ name }:` ) && ! [ 'callout-color', 'width', 'letters', 'lead-color' ].includes( name ) );
+const lost = used.filter( ( name ) => ! ( name in neutral ) && ! own.includes( `--${ name }:` ) && ! [ 'callout-color', 'width', 'lead-color' ].includes( name ) );
 test( 'every token of the stylesheet has a neutral value', ! lost.length, lost.join( ', ' ) );
 test( 'no file is left behind', ! execFileSync( 'git', [ 'status', '--short', example ], { encoding: 'utf8' } ).includes( '??' ) );
 
@@ -92,7 +92,8 @@ test( 'the site says what its settings say', htmlIn( told ).some( ( html ) => ht
 const wrong = [
 	[ 'another slug', [ [ "slug: 'lampwick'", "slug: 'lamp'" ] ], /"sources" has no "lamp"/ ],
 	[ 'an address that is none', [ [ 'https://lampwick.example', 'lampwick.example' ] ], /has to be like/ ],
-	[ 'a missing setting', [ [ "	kind: 'app',\n", '' ] ], /has no kind/ ],
+	[ 'a missing setting', [ [ "	scheme: 'light',\n", '' ] ], /has no scheme/ ],
+	[ 'a site that nobody knows', [ [ "	readers:", "	seeAlso: [ 'nobody' ],\n	readers:" ] ], /"seeAlso" has "nobody"/ ],
 ];
 for ( const [ index, [ name, changes, expected ] ] of wrong.entries() ) {
 	const answer = siteIn( fresh( 'wrong-' + index, changes ), 'build' );
@@ -104,6 +105,47 @@ const lookless = fresh( 'look' );
 writeFileSync( join( lookless, 'look.css' ), ':root {\n	--primry: red;\n}\n' );
 const look = siteIn( lookless, 'build' );
 test( 'a token with a wrong name is noticed', look.status !== 0 && look.stderr.includes( 'look.css sets --primry' ), said( look ) );
+
+/* The footer names the site in full width, and the other sites that the config lists. */
+
+const names = { long: 'The Lampwick Company of Quiet Evenings', short: 'Glo', real: 'Simply Quiggly', plain: 'Lampwick' };
+const family = [ [ 'friend', true ], [ 'stranger', true ], [ 'later', false ] ].map( ( [ slug, out ] ) => ( { slug, name: slug.toUpperCase(), address: `https://${ slug }.example`, tagline: 'Another lamp.', port: 4499, out } ) );
+const { chromium: browserOf } = await import( 'playwright-core' );
+const viewer = await browserOf.launch();
+for ( const [ key, name ] of Object.entries( names ) ) {
+	const folder = fresh( 'name-' + key, [ [ "name: 'Lampwick'", `name: '${ name }'` ], [ "	out: false,", "	out: true," ], [ "	readers:", `	${ key === 'long' ? "seeAlso: [ 'friend', 'later' ],\n	" : '' }readers:` ] ] );
+	writeFileSync( join( folder, 'family.json' ), JSON.stringify( family ) );
+	const made = siteIn( folder, 'build' );
+	const html = made.status ? '' : readFileSync( join( folder, 'dist/index.html' ), 'utf8' );
+	if ( key === 'long' ) {
+		test( 'the footer links to the sites that the config lists, once they are out', html.includes( 'href="https://friend.example/"' ) && ! html.includes( 'stranger.example' ) && ! html.includes( 'later.example' ), said( made ) );
+	} else {
+		test( `without that list it links to none, ${ name }`, made.status === 0 && ! /friend\.example|stranger\.example|See also/.test( html ), said( made ) );
+	}
+	const wrongAt = [];
+	// Opened as a file, the page does not find its stylesheets.
+	const sheets = existsSync( join( folder, 'dist/_astro' ) ) ? readdirSync( join( folder, 'dist/_astro' ) ).filter( ( file ) => file.endsWith( '.css' ) ).map( ( file ) => readFileSync( join( folder, 'dist/_astro', file ), 'utf8' ) ).join( '\n' ) : '';
+	const alone = join( folder, 'alone.html' );
+	writeFileSync( alone, html.replace( '</head>', () => `<style>${ sheets }</style></head>` ) );
+	for ( const width of [ 320, 390, 782, 1440, 1920 ] ) {
+		const window = await viewer.newPage( { viewport: { width, height: 900 }, javaScriptEnabled: false } );
+		await window.goto( pathToFileURL( alone ).href );
+		const seen = await window.evaluate( () => {
+			const text = document.querySelector( '.foot__name text' );
+			const last = text.getNumberOfChars() - 1;
+			const { a: scale, e: shift } = text.getScreenCTM();
+			const [ drawing, line ] = [ '.foot__name svg', '.foot__cols' ].map( ( selector ) => document.querySelector( selector ).getBoundingClientRect() );
+			return { name: [ drawing.left, drawing.right ], line: [ line.left, line.right ], letters: [ text.getStartPositionOfChar( 0 ).x, text.getEndPositionOfChar( last ).x ].map( ( x ) => x * scale + shift ), type: 100 * scale, isOneLine: text.getExtentOfChar( 0 ).y === text.getExtentOfChar( last ).y, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+		} );
+		const isNear = ( a, b, room ) => Math.abs( a - b ) <= room;
+		if ( ! isNear( seen.name[ 0 ], seen.line[ 0 ], 1 ) || ! isNear( seen.name[ 1 ], seen.line[ 1 ], 1 ) || ! isNear( seen.letters[ 0 ], seen.line[ 0 ], seen.type * 0.1 ) || ! isNear( seen.letters[ 1 ], seen.line[ 1 ], seen.type * 0.1 ) || ! seen.isOneLine || seen.sideways > 0 ) {
+			wrongAt.push( width + ' ' + JSON.stringify( seen ) );
+		}
+		await window.close();
+	}
+	test( `the name fills the footer on one line, ${ name }`, ! wrongAt.length, wrongAt.join( '\n' ) );
+}
+await viewer.close();
 
 const inFolder = fresh( 'folder', [ [ 'https://lampwick.example', 'https://me.example/docs/' ], [ "	readers:", "	moved: { '/old/': '/install/' },\n	readers:" ] ] );
 const third = siteIn( inFolder, 'build' );

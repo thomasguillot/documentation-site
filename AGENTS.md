@@ -26,6 +26,7 @@ To see a change in a real site before it has a tag, install the folder there: `n
 | `src/styles/site.css` | The one stylesheet. It uses tokens, never a value of a site |
 | `src/styles/neutral.css` | Every token, with a plain value |
 | `src/wordpress.mjs` | Facts and design from a WordPress theme or plugin |
+| `src/letters.mjs` | Measures the name of the site in its typeface, for the large name in the footer |
 | `src/markdown.mjs` | Turns a page in Markdown into MDX |
 | `src/address.mjs`, `src/middleware.mjs` | Puts the folder of an address in front of every link |
 | `src/files.mjs` | How a script checks what it needs, and replaces what it wrote before |

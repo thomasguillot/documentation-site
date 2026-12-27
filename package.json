@@ -49,6 +49,7 @@
 		"@types/react-dom": "^19.3.0",
 		"astro": "^7.5.3",
 		"axe-core": "^4.14.1",
+		"fontkitten": "^1.0.3",
 		"fumadocs-core": "^17.0.7",
 		"fumadocs-ui": "^17.0.7",
 		"playwright-core": "^1.66.1",
@@ -58,7 +59,8 @@
 		"sass": "^1.109.0",
 		"sharp": "^0.35.6",
 		"tailwindcss": "^4.3.5",
-		"typescript": "^6.0.3"
+		"typescript": "^6.0.3",
+		"wawoff2": "^2.0.1"
 	},
 	"repository": "github:thomasguillot/documentation-site"
 }

@@ -15,7 +15,7 @@ import { pathToFileURL } from 'node:url';
  * @property {string} [tagline]
  * @property {number} [port] Of the draft on your computer.
  * @property {boolean} [out] Until it is true, search engines are asked to stay away, and the download leads to the page of releases.
- * @property {string} kind What the product is, such as "plugin". It is under the name in the header.
+ * @property {string} [kind] What the product is, such as "plugin". It is under the name in the header. Without it, the name is alone there.
  * @property {string} repository Its address on GitHub.
  * @property {string} [branch] The one that people read and change on GitHub: "main" if you leave it out.
  * @property {string} [license] Such as "GPL" or "MIT License", with which the site says that the product is open source, under the ... It says nothing without it.
@@ -29,6 +29,7 @@ import { pathToFileURL } from 'node:url';
  * @property {string} [social] The alternative text of images/social.png.
  * @property {{ text: string, href: string }} [menu] The first link in the header.
  * @property {{ text: string, href: string }[]} [links] More links in the footer.
+ * @property {string[]} [seeAlso] The slugs of other sites in family.json that belong with this one. The footer links to those that are out. Without it, it links to none.
  * @property {{ slug: string, relation: string, menu?: boolean, pages?: { here: string, there: string, file?: string }[] }} [related] Another site of the family. With `menu`, its name is the last link in the header once it is out. `pages` match, and `file` is where to read a page before that site is out.
  * @property {Demo[]} [demos] Static copies of demo sites, in generated/demo/.
  * @property {Record< string, string >} [moved] Addresses that a page had before, such as { '/old/': '/new/' }. They redirect.
@@ -68,8 +69,8 @@ function addressOf( text ) {
 export function complete( config ) {
 	/** @type {Member[]} */
 	const family = readJson( 'family.json', [] );
-	const site = { branch: 'main', avoid: [], free: false, links: [], demos: [], moved: {}, sources: {}, ...family.find( ( { slug } ) => slug === config.slug ), ...config };
-	for ( const key of [ 'slug', 'name', 'address', 'tagline', 'port', 'kind', 'repository', 'scheme', 'readers', 'docs' ] ) {
+	const site = { branch: 'main', avoid: [], free: false, links: [], seeAlso: [], demos: [], moved: {}, sources: {}, ...family.find( ( { slug } ) => slug === config.slug ), ...config };
+	for ( const key of [ 'slug', 'name', 'address', 'tagline', 'port', 'repository', 'scheme', 'readers', 'docs' ] ) {
 		if ( ! site[ key ] ) {
 			throw new Error( `The site has no ${ key }. It goes in site.config.mjs${ family.length ? ' or family.json' : '' }.` );
 		}
@@ -77,6 +78,10 @@ export function complete( config ) {
 	const { address, base } = addressOf( site.address );
 	if ( site.docs.some( ( { pages } ) => pages.some( ( { doc } ) => doc ) ) && ! site.sources[ site.slug ] ) {
 		throw new Error( `"sources" has no "${ site.slug }". The docs come from the source with the slug of the site, so change both together.` );
+	}
+	const stranger = site.seeAlso.find( ( slug ) => slug === site.slug || ! family.some( ( member ) => member.slug === slug ) );
+	if ( stranger ) {
+		throw new Error( `"seeAlso" has "${ stranger }", which is no other site in family.json.` );
 	}
 	return { ...site, address, base, family: family.filter( ( { slug } ) => slug !== site.slug ) };
 }

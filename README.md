@@ -118,7 +118,7 @@ The ones that open a browser need it once: `npx playwright-core install chromium
 
 ## Several sites that know each other
 
-Give each one the same `family.json`: a list with `slug`, `name`, `address`, `tagline`, `port` and `out`. The footers then lead to the other sites that are out. Set `out` when the website is published, not when the product is: `site family copy` then gives the file to the others. `site family` says when the lists differ.
+Give each one the same `family.json`: a list with `slug`, `name`, `address`, `tagline`, `port` and `out`. A site names those that belong with it in `seeAlso` in `site.config.mjs`, such as `seeAlso: [ 'my-other-product' ]`, and its footer links to them once they are out. Without `seeAlso` it links to none. Set `out` when the website is published, not when the product is: `site family copy` then gives the file to the others. `site family` says when the lists differ.
 
 Two sites that belong together can name each other in `related` in `site.config.mjs`. The footer then leads to the matching page of the other one, and with `menu: true` its name is the last link in the header.
 

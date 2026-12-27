@@ -2,7 +2,7 @@
 import 'documentation-site/look.css';
 import 'documentation-site/own.css';
 import '../styles/site.css';
-import { choices, contribute, counterpart, duotones, family, here, linkTo, product, related, repository, site, terms } from '../lib/site';
+import { choices, contribute, counterpart, duotones, here, linkTo, name, product, related, repository, seeAlso, site, terms } from '../lib/site';
 import Duotones from './Duotones.astro';
 import Header from './Header.astro';
 import StyleBar from './StyleBar.astro';
@@ -13,6 +13,12 @@ const canonical = new URL( Astro.url.pathname, Astro.site );
 const pathname = here( Astro.url );
 const isHome = pathname === '/';
 const fullTitle = isHome ? `${ site.name }: ${ title }` : `${ title.replace( ' ' + site.name, '' ) } | ${ site.name }`;
+// The type of the name is 100 units high, and the box is the one that its letters fill.
+const inUnits = ( value: number ) => Math.round( value * 10000 ) / 100;
+const box = [ name.box.x, name.box.y, name.box.width, name.box.height ].map( inUnits ).join( ' ' );
+// Browsers do not agree on the space behind the last letter, so it has none.
+const letters = [ ...name.text ];
+const lastLetter = letters.pop();
 const target = isDocs ? 'nd-page' : 'main';
 ---
 
@@ -64,7 +70,7 @@ const target = isDocs ? 'nd-page' : 'main';
 		{ isDocs ? <slot /> : <main id="main" tabindex="-1"><slot /></main> }
 		<footer class="foot">
 			<div class="wrap foot__in">
-				<p class="foot__name" style={ `--letters: ${ site.name.length }` } aria-hidden="true">{ site.name }</p>
+				<p class="foot__name" aria-hidden="true"><svg viewBox={ box } focusable="false"><text textLength={ inUnits( name.length ) } lengthAdjust="spacingAndGlyphs">{ letters.join( '' ) }<tspan>{ lastLetter }</tspan></text></svg></p>
 				<div class="foot__cols">
 					<p>{ site.tagline }{ terms && ` ${ terms }${ site.license ? ', under the ' + site.license : '' }.` }{ product.version && ` These pages describe version ${ product.version }.` }</p>
 					<ul class="foot__links">
@@ -79,7 +85,7 @@ const target = isDocs ? 'nd-page' : 'main';
 						{ site.note } This site does not track you.
 					</p>
 				</div>
-				{ family.length > 0 && <p class="foot__family">{ site.free ? 'Also free' : 'See also' }: { family.map( ( { slug, name }, index ) => <Fragment>{ index > 0 && ', ' }<a href={ linkTo( slug ) }>{ name }</a></Fragment> ) }.</p> }
+				{ seeAlso.length > 0 && <p class="foot__family">{ site.free ? 'Also free' : 'See also' }: { seeAlso.map( ( { slug, name }, index ) => <Fragment>{ index > 0 && ', ' }<a href={ linkTo( slug ) }>{ name }</a></Fragment> ) }.</p> }
 			</div>
 		</footer>
 		<script>

@@ -2,7 +2,7 @@ import type { Root } from 'fumadocs-core/page-tree';
 import facts from 'virtual:documentation-site';
 
 /** The facts that the scripts of a site wrote, or an empty value. */
-export const { site, isDraft, mark, product, versions, choices, duotones, blocks, heights } = facts;
+export const { site, isDraft, mark, name, product, versions, choices, duotones, blocks, heights } = facts;
 export const { repository } = site;
 
 /** Where a page is in the site, whatever folder the site is in. */
@@ -14,6 +14,8 @@ const repositoryOf = ( slug: string ) => repository.replace( /[^/]+$/, slug );
 export const isOut = ( slug: string ) => slug === site.slug || ! site.out || Boolean( site.family.find( ( member ) => member.slug === slug )?.out );
 
 export const family = site.family.filter( ( { slug } ) => isOut( slug ) );
+/** What the footer names. */
+export const seeAlso = family.filter( ( { slug } ) => site.seeAlso.includes( slug ) );
 export const related = site.related && family.find( ( { slug } ) => slug === site.related!.slug );
 
 /** Where a page of another site is. Until that site is out, that is the file of the page on GitHub. */

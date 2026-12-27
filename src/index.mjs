@@ -8,16 +8,21 @@ import mdx from '@astrojs/mdx';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { measureName } from './letters.mjs';
 import { complete, isDraft, output, readJson, root } from './config.mjs';
 
 const here = ( path ) => fileURLToPath( new URL( path, import.meta.url ) );
 const PAGES = { '/404': '404.astro', '/docs': 'docs.astro', '/[...page]': 'page.astro', '/favicon.ico': 'favicon.ico.ts', '/favicon.svg': 'favicon.svg.ts', '/robots.txt': 'robots.txt.ts', '/search.json': 'search.json.ts' };
 
+const lookFile = () => ( existsSync( join( root, 'generated/styles/look.css' ) ) ? join( root, 'generated/styles/look.css' ) : here( './styles/neutral.css' ) );
+const ownFile = () => ( existsSync( join( root, 'look.css' ) ) ? join( root, 'look.css' ) : here( './styles/empty.css' ) );
+
 /** Everything that the components know about the site. */
-const facts = ( site ) => ( {
+const facts = async ( site ) => ( {
 	site,
 	isDraft,
 	mark: existsSync( join( root, 'mark.svg' ) ) ? readFileSync( join( root, 'mark.svg' ), 'utf8' ) : '',
+	name: await measureName( site.name, [ lookFile(), ownFile() ].map( ( file ) => readFileSync( file, 'utf8' ) ).join( '\n' ), ( address ) => join( root, 'generated/public', address ) ),
 	product: readJson( 'generated/data/product.json', site.product ?? {} ),
 	versions: readJson( 'generated/data/versions.json', [] ),
 	choices: readJson( 'generated/data/choices.json', null ),
@@ -30,7 +35,7 @@ const vite = ( site ) => ( {
 	name: 'documentation-site',
 	enforce: 'pre',
 	resolveId: ( id ) => ( id === 'virtual:documentation-site' ? '\0' + id : undefined ),
-	load: ( id ) => ( id === '\0virtual:documentation-site' ? 'export default ' + JSON.stringify( facts( site ) ) : undefined ),
+	load: async ( id ) => ( id === '\0virtual:documentation-site' ? 'export default ' + JSON.stringify( await facts( site ) ) : undefined ),
 	// Tailwind looks for class names by path, and npm decides where the package is.
 	transform: ( code, id ) => ( id.split( '?' )[ 0 ] === here( './styles/site.css' ) ? code.replaceAll( "@source 'fumadocs-ui/", `@source '${ dirname( createRequire( import.meta.url ).resolve( 'fumadocs-ui/package.json' ) ) }/` ) : undefined ),
 } );
@@ -69,7 +74,6 @@ const integration = ( site ) => ( {
 /** @param {import('./config.mjs').Config} config */
 export function website( config ) {
 	const site = complete( config );
-	const look = join( root, 'generated/styles/look.css' );
 	return {
 		site: new URL( site.address ).origin,
 		base: site.base || '/',
@@ -82,8 +86,8 @@ export function website( config ) {
 		vite: {
 			plugins: [ vite( site ), tailwindcss() ],
 			resolve: { alias: [
-				{ find: 'documentation-site/look.css', replacement: existsSync( look ) ? look : here( './styles/neutral.css' ) },
-				{ find: 'documentation-site/own.css', replacement: existsSync( join( root, 'look.css' ) ) ? join( root, 'look.css' ) : here( './styles/empty.css' ) },
+				{ find: 'documentation-site/look.css', replacement: lookFile() },
+				{ find: 'documentation-site/own.css', replacement: ownFile() },
 				{ find: /^documentation-site\/(components|slots)\//, replacement: here( './' ) + '$1/' },
 				{ find: 'documentation-site/site', replacement: here( './lib/site.ts' ) },
 				{ find: 'documentation-site/content', replacement: here( './content.ts' ) },
