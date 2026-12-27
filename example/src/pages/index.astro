@@ -1,0 +1,34 @@
+---
+import Base from 'documentation-site/components/Base.astro';
+import Buttons from 'documentation-site/components/Buttons.astro';
+import Figures from 'documentation-site/components/Figures.astro';
+import HomeEnd from 'documentation-site/components/HomeEnd.astro';
+import Lead from 'documentation-site/components/Lead.astro';
+import Section from 'documentation-site/components/Section.astro';
+import { Image } from 'astro:assets';
+import lamp from '../../images/lamp.png';
+---
+
+<Base title="the lamp that knows when to stop" description="Lampwick is a made-up app that turns your desk lamp off when it is time to stop. This site shows what the package can do.">
+	<Lead title="The lamp that knows when to stop">
+		<Image slot="stage" class="lead__picture" src={ lamp } alt="Drawing of a desk lamp that lights a notebook" widths={ [ 480, 832, 1280 ] } sizes="(min-width: 84rem) 80rem, 100vw" loading="eager" />
+		<p class="lead__standfirst">Lampwick is a small app. You choose a time, and your desk lamp goes out when it comes.</p>
+		<Buttons />
+		<Fragment slot="rail"><Figures title="In the app" items={ [ [ 2, 'lamps at most' ], [ 1, 'time to stop' ], [ 0, 'accounts to create' ] ] } /></Fragment>
+	</Lead>
+
+	<Section title="How an evening goes" id="how" more={ { href: '/first-evening/', text: 'Your first evening' } }>
+		<ol class="ranked">
+			<li><h3>You pick a time</h3><p>Once a day, or the same one every day.</p></li>
+			<li><h3>The light gets warmer</h3><p>Ten minutes before, so that you can finish a sentence.</p></li>
+			<li><h3>It goes out</h3><p>Slowly, over a minute.</p></li>
+		</ol>
+	</Section>
+
+	<HomeEnd>
+		<Fragment slot="facts">
+			<div><h3>It works on your network</h3><p>The app talks to the lamp, and to nobody else.</p></div>
+			<div><h3>It has a command line</h3><p>Turn the lamp off from a script. <a href="/develop/commands/">All commands</a></p></div>
+		</Fragment>
+	</HomeEnd>
+</Base>

@@ -1,0 +1,247 @@
+// Tests the package with the example: it builds, passes its checks and the audit, compares as equal to itself, and a change is noticed.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const example = fileURLToPath( new URL( '../example', import.meta.url ) );
+const command = fileURLToPath( new URL( '../bin/site.mjs', import.meta.url ) );
+const siteIn = ( folder, ...args ) => spawnSync( process.execPath, [ command, ...args ], { cwd: folder, encoding: 'utf8', env: { ...process.env, ...( args[ 0 ] === 'build' && args[ 1 ] === 'draft' ? { DRAFT: '1' } : {} ) } } );
+const site = ( ...args ) => siteIn( example, ...args );
+const failed = [];
+const test = ( name, isRight, output = '' ) => {
+	console.log( ( isRight ? 'ok   ' : 'FAIL ' ) + name );
+	if ( ! isRight ) {
+		failed.push( name );
+		console.error( output );
+	}
+};
+
+const build = site( 'build' );
+test( 'the example builds and passes its checks', build.status === 0 && build.stdout.includes( ' 0 problems' ), build.stdout + build.stderr );
+rmSync( join( example, 'dist-old' ), { recursive: true, force: true } );
+cpSync( join( example, 'dist' ), join( example, 'dist-old' ), { recursive: true } );
+const same = site( 'compare', 'dist-old', 'dist' );
+test( 'a build is equal to itself', same.stdout.startsWith( 'No difference' ), same.stdout + same.stderr );
+
+const page = join( example, 'dist/install/index.html' );
+writeFileSync( page, readFileSync( page, 'utf8' ).replace( 'What you need', 'What you want' ).replace( '</head>', '<style>.docs-title{color:red!important}</style></head>' ) );
+const other = site( 'compare', 'dist-old', 'dist' );
+test( 'a changed word is noticed', other.stdout.includes( '/install/ has other text' ), other.stdout );
+test( 'a changed color is noticed', /\/install\/ looks different at 390 pixels/.test( other.stdout ), other.stdout );
+
+const doc = join( example, 'docs/install.md' );
+const text = readFileSync( doc, 'utf8' );
+try {
+	writeFileSync( doc, text.replace( '(first-evening.md)', '(no-such-page.md)' ) );
+	const broken = site( 'build' );
+	test( 'a dead link stops the build', broken.status !== 0 && ( broken.stdout + broken.stderr ).includes( 'no-such-page.md' ), broken.stdout + broken.stderr );
+} finally {
+	writeFileSync( doc, text );
+}
+const types = site( 'types' );
+test( 'the types are right', types.status === 0, types.stdout );
+const draft = site( 'build', 'draft' );
+const audit = site( 'audit' );
+test( 'the draft passes the audit', draft.status === 0 && audit.status === 0, draft.stderr + audit.stdout + audit.stderr );
+const { neutral } = await import( '../src/look.mjs' );
+const used = [ ...new Set( [ ...readFileSync( new URL( '../src/styles/site.css', import.meta.url ), 'utf8' ).matchAll( /var\(--([\w-]+)/g ) ].map( ( match ) => match[ 1 ] ) ) ];
+const own = readFileSync( new URL( '../src/styles/site.css', import.meta.url ), 'utf8' );
+const lost = used.filter( ( name ) => ! ( name in neutral ) && ! own.includes( `--${ name }:` ) && ! [ 'callout-color', 'width', 'letters', 'lead-color' ].includes( name ) );
+test( 'every token of the stylesheet has a neutral value', ! lost.length, lost.join( ', ' ) );
+test( 'no file is left behind', ! execFileSync( 'git', [ 'status', '--short', example ], { encoding: 'utf8' } ).includes( '??' ) );
+
+/* New sites, in a folder that Git ignores. */
+
+const place = fileURLToPath( new URL( '../.test', import.meta.url ) );
+rmSync( place, { recursive: true, force: true } );
+mkdirSync( join( place, 'node_modules' ), { recursive: true } );
+symlinkSync( fileURLToPath( new URL( '..', import.meta.url ) ), join( place, 'node_modules/documentation-site' ), 'junction' );
+const said = ( { stdout, stderr } ) => stdout + stderr;
+function fresh( name, changes = [] ) {
+	const folder = join( place, name );
+	siteIn( example, 'new', folder );
+	const config = join( folder, 'site.config.mjs' );
+	writeFileSync( config, changes.reduce( ( text, [ from, to ] ) => {
+		if ( ! text.includes( from ) ) {
+			throw new Error( 'The example has no ' + from );
+		}
+		return text.replace( from, () => to );
+	}, readFileSync( config, 'utf8' ) ) );
+	return folder;
+}
+const htmlIn = ( folder ) => readdirSync( join( folder, 'dist' ), { recursive: true } ).map( String ).filter( ( file ) => file.endsWith( '.html' ) ).map( ( file ) => readFileSync( join( folder, 'dist', file ), 'utf8' ) );
+
+const plain = fresh( 'plain' );
+const first = siteIn( plain, 'build' );
+test( 'a new site builds', first.status === 0, said( first ) );
+test( 'a new site makes no promise about its price or license', ! htmlIn( plain ).some( ( html ) => /\bFree\b|open source|\bGPL\b|paid version|no account/.test( html ) ) );
+test( 'a new site commits what the commands write', ! /^\/generated\/$/m.test( readFileSync( join( plain, '.gitignore' ), 'utf8' ) ) );
+const { scripts } = JSON.parse( readFileSync( join( plain, 'package.json' ), 'utf8' ) );
+const messages = [ 'bin', 'scripts', 'src' ].flatMap( ( name ) => readdirSync( new URL( '../' + name, import.meta.url ), { recursive: true } ).filter( ( file ) => String( file ).endsWith( '.mjs' ) ).map( ( file ) => readFileSync( new URL( `../${ name }/${ file }`, import.meta.url ), 'utf8' ) ) ).join( '' );
+const unknown = [ ...messages.matchAll( /"npm run ([a-z-]+)"/g ) ].map( ( match ) => match[ 1 ] ).filter( ( name ) => ! scripts[ name ] && name !== 'generate' );
+test( 'a new site has every command that a message names', ! unknown.length, unknown.join( ', ' ) );
+
+const settings = [ [ "	readers:", "	free: true,\n	license: 'MIT License',\n	branch: 'trunk',\n	avoid: [ 'warmer' ],\n	readers:" ] ];
+const told = fresh( 'told', settings );
+const second = siteIn( told, 'build' );
+test( 'a word that the site avoids stops the build', second.status !== 0 && said( second ).includes( 'has "warmer"' ), said( second ) );
+test( 'the site says what its settings say', htmlIn( told ).some( ( html ) => html.includes( 'Free and open source, under the MIT License.' ) ) && htmlIn( told ).some( ( html ) => html.includes( '/blob/trunk/docs/install.md' ) ) );
+
+const wrong = [
+	[ 'another slug', [ [ "slug: 'lampwick'", "slug: 'lamp'" ] ], /"sources" has no "lamp"/ ],
+	[ 'an address that is none', [ [ 'https://lampwick.example', 'lampwick.example' ] ], /has to be like/ ],
+	[ 'a missing setting', [ [ "	kind: 'app',\n", '' ] ], /has no kind/ ],
+];
+for ( const [ index, [ name, changes, expected ] ] of wrong.entries() ) {
+	const answer = siteIn( fresh( 'wrong-' + index, changes ), 'build' );
+	test( name + ' gets a clear message', answer.status !== 0 && expected.test( said( answer ) ) && ! /\n\s+at /.test( said( answer ) ), said( answer ) );
+}
+const nowhere = siteIn( place, 'build' );
+test( 'a folder without a site gets a clear message', nowhere.status !== 0 && nowhere.stderr.startsWith( 'There is no site.config.mjs here' ), said( nowhere ) );
+const lookless = fresh( 'look' );
+writeFileSync( join( lookless, 'look.css' ), ':root {\n	--primry: red;\n}\n' );
+const look = siteIn( lookless, 'build' );
+test( 'a token with a wrong name is noticed', look.status !== 0 && look.stderr.includes( 'look.css sets --primry' ), said( look ) );
+
+const inFolder = fresh( 'folder', [ [ 'https://lampwick.example', 'https://me.example/docs/' ], [ "	readers:", "	moved: { '/old/': '/install/' },\n	readers:" ] ] );
+const third = siteIn( inFolder, 'build' );
+test( 'a site in a folder builds', third.status === 0 && ! third.stdout.includes( ' 0 links' ), said( third ) );
+const outside = htmlIn( inFolder ).flatMap( ( html ) => [ ...html.matchAll( /<[^>]*?\s(?:href|src|content)="((?:https:\/\/me\.example)?\/(?!\/)[^"]*)/g ) ].map( ( match ) => match[ 1 ] ) ).filter( ( address ) => ! /^(https:\/\/me\.example)?\/docs\//.test( address ) );
+const read = ( file ) => readFileSync( join( inFolder, 'dist', file ), 'utf8' );
+test( 'every address in it has the folder', ! outside.length && read( 'index.html' ).includes( 'href="/docs/docs/"' ) && read( 'sitemap-0.xml' ).includes( '<loc>https://me.example/docs/install/</loc>' ) && read( 'search.json' ).includes( '"/docs/install/"' ) && read( 'robots.txt' ).includes( 'https://me.example/docs/sitemap-index.xml' ) && read( '_redirects' ).startsWith( '/docs/old/ /docs/install/ ' ), outside.slice( 0, 9 ).join( '\n' ) );
+siteIn( inFolder, 'build', 'draft' );
+const fourth = siteIn( inFolder, 'audit' );
+test( 'a draft in a folder passes the audit', fourth.status === 0, said( fourth ) );
+
+/* A page is text, whoever wrote it. */
+
+const hostile = fresh( 'hostile' );
+const mark = join( place, 'ran' );
+const run = `globalThis.process.getBuiltinModule( 'node:fs' ).writeFileSync( ${ JSON.stringify( mark ).replaceAll( '"', "'" ) }, 'x' )`;
+const fence = '```';
+const asText = {
+	'a line with export': `export const words = ${ run };`,
+	'a line with import': "import { words } from './words.js';",
+	'a sentence with import': 'import your settings first, then restart.',
+	'export in a quote': `> [!NOTE]\n> export const words = ${ run };`,
+	'braces': `Before {${ run }} after \\{${ run }} and \\\\{${ run }}`,
+	'braces in a table': `| a | b | c | d |\n| - | - | - | - |\n| {${ run }} | b | c | d |`,
+	'braces in a heading': `## {${ run }}`,
+	'braces in a link': `[{${ run }}](https://example.com "{${ run }}")`,
+	'braces in code': `${ fence }js {${ run }}\n{${ run }}\nexport const a = 1;\n${ fence }\n\n\`{${ run }}\``,
+	'braces in code that is only indented': `    {${ run }}`,
+	'braces in tabs': `${ fence }js tab="{${ run }}"\na\n${ fence }`,
+	'braces in HTML': `<div title={${ run }}>{${ run }}</div>\n\n<details><summary>{${ run }}</summary>\n\n{${ run }}\n\n</details>`,
+	'a tag of a component': `<Shot {...${ run }} />`,
+	'braces in the last list': `## Next\n\n- [{${ run }}](install.md)`,
+	'a comment that is not for the site': `<!-- {${ run }} -->`,
+	'a script': `<script>${ run }</script>`,
+	'HTML with an address': `<iframe src="https://example.com"></iframe> <base href="https://example.com/">\n\n<a href="https://example.com/{${ run }}">x</a> https://example.com/{${ run }}<b>x</b>`,
+};
+const refused = {
+	'code as the value of a slot': [ `<!-- site: Shot name={${ run }} alt="a" -->`, 'cannot be read' ],
+	'code beside the values of a slot': [ `<!-- site: Shot name="a" alt="b" {...${ run }} -->`, 'cannot be read' ],
+	'code after a slot': [ `<!-- site: Changelog /><Shot name={${ run }} -->`, 'cannot be read' ],
+	'an instruction as the name of a value': [ '<!-- site: Shot name="a" alt="b" set:html="c" -->', 'cannot be read' ],
+	'a link to another site by its name': [ '<!-- site: CrossLink to="lampwick" path="javascript:alert(1)" -->', 'asks for an unknown slot' ],
+	'an address that runs, in a slot': [ '<!-- site: Note href="java script:alert(1)" -->', 'gives Note an address' ],
+	'a hidden address that runs, in a slot': [ '<!-- site: Note href="&#106;avascript:alert(1)" -->', 'gives Note an address' ],
+	'an example that is not there': [ '<!-- site: Frame block="a" -->', 'asks for an example that this site does not have' ],
+	'a file that only has the name of a picture': [ '![a](fake.png)', 'has a picture that is no PNG' ],
+	'a heading without words': [ '## ![a](drawing.svg)', 'has a heading without words' ],
+	'an unknown slot': [ '<!-- site: Script src="a" -->', 'asks for an unknown slot' ],
+	'a link that runs': [ '[a](javascript:alert)', 'has a link of a kind' ],
+	'a picture that is a script': [ '![a](../astro.config.mjs)', 'has a picture that is no PNG' ],
+	'a picture outside the product': [ '![a](../../../docs/example.png)', 'has a picture outside the product' ],
+	'a tag without its end': [ 'a <kbd>b', 'cannot be read' ],
+};
+mkdirSync( join( hostile, 'src/slots' ), { recursive: true } );
+writeFileSync( join( hostile, 'src/slots/Note.astro' ), '<a href={ Astro.props.href }>a</a>\n' );
+writeFileSync( join( hostile, 'docs/fake.png' ), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>' );
+// Three ways to hide a script from a search for its tag.
+const drawings = [
+	'<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg" width="1000" height="500"><rect width="1000" height="500" fill="red"/><s:script>alert(1)</s:script></svg>',
+	'<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" width="1000" height="500"><rect width="1000" height="500"/><h:script>alert(1)</h:script></svg>',
+	'<!DOCTYPE svg [<!ENTITY e "<script xmlns=\'http://www.w3.org/2000/svg\'>alert(1)</script>">]><svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500"><rect width="1000" height="500"/>&e;</svg>',
+];
+drawings.forEach( ( drawing, index ) => writeFileSync( join( hostile, 'docs', index ? `drawing-${ index }.svg` : 'drawing.svg' ), drawing ) );
+const texts = Object.values( asText );
+const lines = Object.values( refused );
+const write = ( bodies ) => {
+	readdirSync( join( hostile, 'docs' ) ).filter( ( file ) => /^hostile-\d+\.md$/.test( file ) ).forEach( ( file ) => rmSync( join( hostile, 'docs', file ) ) );
+	const names = bodies.map( ( body, index ) => {
+		writeFileSync( join( hostile, 'docs', `hostile-${ index }.md` ), `# Hostile ${ index }\n\nA page of somebody else\nover two lines.\n\n${ body }\n` );
+		return `{ text: 'Hostile ${ index }', href: '/hostile-${ index }/', doc: 'hostile-${ index }.md' },`;
+	} );
+	const config = readFileSync( join( example, 'site.config.mjs' ), 'utf8' ).replace( "{ text: 'Quiet hours'", () => names.join( '\n' ) + "{ text: 'Quiet hours'" );
+	writeFileSync( join( hostile, 'site.config.mjs' ), config );
+};
+write( texts );
+const fifth = siteIn( hostile, 'build' );
+test( 'pages with code in them build as text', fifth.status === 0, said( fifth ) );
+test( 'nothing in them has run', ! existsSync( mark ) );
+for ( const [ index, name ] of Object.keys( asText ).entries() ) {
+	const page = join( hostile, 'dist', `hostile-${ index }`, 'index.html' );
+	const html = existsSync( page ) ? readFileSync( page, 'utf8' ).replace( /<[^>]+>/g, '' ) : '';
+	const isShown = [ 'a line with import', 'a comment that is not for the site', 'braces in tabs' ].includes( name ) || html.includes( 'getBuiltinModule' ) || html.includes( 'import your settings first' );
+	test( `${ name } shows as text`, html.includes( 'A page of somebody else over two lines.' ) && isShown, html.slice( -900 ) );
+}
+write( lines.map( ( [ body ] ) => body ) );
+const sixth = said( siteIn( hostile, 'docs' ) );
+for ( const [ index, [ name, [ , expected ] ] ] of Object.entries( refused ).entries() ) {
+	const place = name === 'a tag without its end' ? '' : ':6';
+	test( name + ' is refused, with its file and line', sixth.split( '\n' ).some( ( line ) => line.startsWith( `docs/hostile-${ index }.md${ place }: ` ) && line.includes( expected ) ), sixth );
+}
+test( 'nothing in the refused pages has run', ! existsSync( mark ) );
+
+/* What reaches a visitor */
+
+const frame = '<iframe srcdoc="<script>parent.PWN=1</script>"></iframe><img src="x" onerror="PWN=1"><form action="https://example.com"><button>zebra</button></form>';
+write( [ `zebra ${ frame } one\n\n## zebra ${ frame } two\n\n- **zebra** ${ frame } three\n\n> zebra [zebra ${ frame }](install.md) four\n\n| zebra | b |\n| - | - |\n| ${ frame } | zebra |\n\nzebra \`${ frame }\` five\n\n![a](drawing.svg) ![b](drawing-1.svg) ![c](drawing-2.svg)\n\n[![d](drawing.svg)](install.md)` ] );
+const page0 = join( hostile, 'docs/hostile-0.md' );
+const escaped = frame.replaceAll( '<', '&lt;' );
+writeFileSync( page0, readFileSync( page0, 'utf8' ).replace( '# Hostile 0', () => '# Title zebra ' + escaped ).replace( 'A page of', () => `About zebra ${ escaped } A page of` ) );
+const seventh = siteIn( hostile, 'build' );
+test( 'a page that is after the search builds', seventh.status === 0, said( seventh ) );
+const everything = readdirSync( join( hostile, 'dist' ), { recursive: true } ).map( String );
+const made = readFileSync( join( hostile, 'dist/hostile-0/index.html' ), 'utf8' );
+test( 'a drawing is published as a picture', ! everything.some( ( file ) => file.endsWith( '.svg' ) && file !== 'favicon.svg' ) && everything.filter( ( file ) => /drawing[^/]*\.png$/.test( file ) ).length > 1, everything.join( '\n' ) );
+test( 'a picture in a link has no link of its own', /<a href="\/install\/">\s*<img/.test( made ), made.slice( made.indexOf( 'drawing' ) - 300 ).slice( 0, 2500 ) );
+const { chromium } = await import( 'playwright-core' );
+process.chdir( hostile );
+const { serve } = await import( './server.mjs' );
+const shown = await serve( join( hostile, 'dist' ) );
+const browser = await chromium.launch();
+const visitor = await browser.newPage();
+await visitor.goto( shown.address + '/docs/' );
+await visitor.locator( '[data-open-search]' ).click();
+await visitor.getByRole( 'combobox' ).fill( 'zebra' );
+await visitor.locator( '[role="option"]' ).first().waitFor();
+await visitor.waitForTimeout( 800 );
+const result = await visitor.evaluate( () => ( {
+	ran: 'PWN' in window,
+	elements: [ ...document.querySelectorAll( '[role="listbox"] :is(iframe, img, form, a, script, style, button, [style*="url"], [onerror], [srcdoc])' ) ].map( ( node ) => node.outerHTML ),
+	words: document.querySelector( '[role="listbox"]' ).textContent,
+	isMarked: Boolean( CSS.highlights.get( 'fd-search' )?.size ),
+} ) );
+test( 'the search shows HTML of a page as text', ! result.ran && ! result.elements.length && result.words.includes( '<iframe srcdoc=' ), JSON.stringify( result, null, 2 ) );
+test( 'the search still marks the word that was found', result.isMarked );
+await visitor.goto( shown.address + '/hostile-0/' );
+await visitor.waitForTimeout( 500 );
+test( 'nothing on the page has run', ! await visitor.evaluate( () => 'PWN' in window ) );
+await browser.close();
+shown.stop();
+
+/* The servers */
+
+const { address, stop } = await serve( join( example, 'dist' ) );
+const { hostname, port } = new URL( address );
+test( 'an address that cannot be read does not stop the server', ( await fetch( `${ address }/%` ) ).status === 404 && ( await fetch( address + '/' ) ).status === 200 );
+const others = Object.values( networkInterfaces() ).flat().filter( ( { internal, family } ) => ! internal && family === 'IPv4' );
+const isOpen = await Promise.all( others.map( ( item ) => fetch( `http://${ item.address }:${ port }/`, { signal: AbortSignal.timeout( 2000 ) } ).then( () => true, () => false ) ) );
+test( 'the server is for this computer only', hostname === 'localhost' && ! isOpen.includes( true ) );
+stop();
+rmSync( place, { recursive: true, force: true } );
+process.exit( failed.length ? 1 : 0 );
