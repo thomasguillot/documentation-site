@@ -55,10 +55,10 @@
 		"postcss": "^8.5.35",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
-		"sass": "^1.109.0",
+		"sass": "^2.3.0",
 		"sharp": "^0.35.6",
 		"tailwindcss": "^4.3.5",
-		"typescript": "^6.0.3"
+		"typescript": "^7.1.2"
 	},
 	"repository": "github:thomasguillot/documentation-site"
 }
