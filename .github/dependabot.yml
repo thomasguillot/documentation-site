@@ -8,7 +8,14 @@ updates:
       prefix: build
     groups:
       packages:
-        patterns: ['*']
+        update-types: ['minor', 'patch']
+    ignore:
+      # @astrojs/check allows TypeScript 5 and 6 only. "npm view @astrojs/check peerDependencies" says when that changes.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Vite allows Sass 1 only. "npm view vite peerDependencies" says when that changes.
+      - dependency-name: sass
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -17,4 +24,4 @@ updates:
       prefix: ci
     groups:
       actions:
-        patterns: ['*']
+        update-types: ['minor', 'patch']
