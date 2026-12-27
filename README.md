@@ -118,7 +118,7 @@ The ones that open a browser need it once: `npx playwright-core install chromium
 
 ## Several sites that know each other
 
-Give each one the same `family.json`: a list with `slug`, `name`, `address`, `tagline`, `port` and `out`. The footers then lead to the other sites that are out. `site family` says when the lists differ.
+Give each one the same `family.json`: a list with `slug`, `name`, `address`, `tagline`, `port` and `out`. The footers then lead to the other sites that are out. Set `out` when the website is published, not when the product is: `site family copy` then gives the file to the others. `site family` says when the lists differ.
 
 ## Take part
 
