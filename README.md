@@ -1,0 +1,129 @@
+# Documentation site
+
+A website for your product, made from the Markdown you already have: a home page, documentation with a sidebar and a search, and nothing that follows visitors around. It is one npm package on top of [Astro](https://astro.build) and [Fumadocs](https://fumadocs.dev). It was made for WordPress themes and plugins, and has extra tools for them, but any product with docs in Markdown will do.
+
+![The home page and a documentation page of the example site](docs/example.png)
+
+## What you get
+
+- **A home page** from ready parts: a title with a picture above it, figures, steps, facts, and where to start.
+- **Documentation** with a sidebar, a table of contents, a search, steps, callouts, tabs, copy buttons and pictures that open in full size. It reads the docs/ folder of your product, so the text stays where the code is, and still reads well on GitHub.
+- **Your design.** Colors, typefaces, corners and spacing are one list of tokens. Without any, the site is plain black on white. The example changes three.
+- **Pages that are light and work for everybody.** Every page reads without JavaScript. The search arrives when somebody searches. The audit checks accessibility on every page, in four widths.
+- **Checks that stop mistakes:** a dead link, a missing picture, a page that is in no menu, a download that does not answer.
+- **For WordPress:** the design taken from a theme.json, live blocks and patterns, styles that visitors can try, and demo sites as static pages.
+
+## Start
+
+You need [Node.js](https://nodejs.org) 22.23 or later.
+
+```sh
+npx github:thomasguillot/documentation-site new my-site
+cd my-site
+npm install
+npm run draft
+```
+
+The first command takes about a minute, and says nothing until it is done. You get a copy of the example site, on http://localhost:4400. Then change these:
+
+| File | What it holds |
+| --- | --- |
+| `site.config.mjs` | The name, the address, and the sidebar. When you change `slug`, change its name under `sources` too |
+| `docs/` | The pages, in Markdown |
+| `src/pages/index.astro` | The home page |
+| `images/` | The pictures of the documentation |
+| `look.css` | The colors and shapes you want to change |
+
+To publish it, run `npm run build` and put the folder `dist/` on any host for static files. An address with a folder works too, such as `https://me.github.io/my-site`.
+
+The site says nothing about a price or a license until you do:
+
+```js
+free: true,             // "There is no paid version, and no account to create."
+license: 'MIT License', // "Open source, under the MIT License."
+```
+
+`branch` is the branch that people read on GitHub, if it is not `main`. `avoid` is a list of words and signs that no page may have. Every setting has a description in [`src/config.mjs`](src/config.mjs), and your editor shows it.
+
+## Write a page
+
+A page starts with a title and one line on what it is about. The rest is Markdown.
+
+| In the Markdown | On the site |
+| --- | --- |
+| A numbered list | Steps |
+| `> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING` or `CAUTION` | A callout |
+| A list of links under `## Next` | Cards, with the first line of each page |
+| Code blocks in a row that start with ` ```css tab="CSS" ` | Tabs |
+| `<!-- site: Shot name="settings" alt="What it shows" -->` | The picture `images/settings.png`. JPG and WebP work too |
+| `<!-- site: Changelog -->` | The changes of each version |
+
+GitHub does not show the comments. In a draft, a picture that is not taken yet is an empty frame with its name.
+
+These HTML tags work, without attributes: `b`, `br`, `details`, `em`, `i`, `kbd`, `mark`, `s`, `small`, `strong`, `sub`, `summary`, `sup` and `u`. Other tags show as text.
+
+### Pages from somebody else
+
+A page is only text. It cannot run a script, on your computer or in the browser of a visitor, and it cannot send a form or load something from another server. Braces, other HTML, and lines with `import` or `export` show as they are. A comment that is more than a name with values stops the build, and a drawing in SVG is published as a PNG.
+
+A page can still say anything, and link to any address on the web under any name. So read what changes in it before you publish. A slot that your site adds in `src/slots/` gets the values that a page writes: treat them as text there, and never as HTML or as an address.
+
+## Change the design
+
+The tokens and their plain values are in [`src/styles/neutral.css`](src/styles/neutral.css). Put the ones you want to change in `look.css` of your site:
+
+```css
+:root {
+	--primary: #9c3d1c;
+	--font-text: Georgia, serif;
+}
+```
+
+A site for a WordPress theme can take its design from the theme, and follow it. `themeDesign` in `documentation-site/wordpress` writes `generated/styles/look.css`, which replaces the plain values.
+
+Open `/draft/components/` in a draft to see every part of a page at once.
+
+## Docs in another repository
+
+Name the repository in `site.config.mjs`, and `npx site sources` fetches it. `npx site docs` then turns its docs/ folder into pages. Commit what they write to `generated/`, so that a build needs nothing else.
+
+```js
+sources: {
+	'my-product': { repository: 'https://github.com/me/my-product.git', ref: '1.0.0' },
+},
+```
+
+## Every command
+
+Run `npx site` for the list. The most useful ones:
+
+| Command | What it does |
+| --- | --- |
+| `site dev` | Shows the draft while you write |
+| `site draft` | Builds and checks a draft, and serves it |
+| `site build` | Builds and checks what gets published |
+| `site audit` | Opens every page of the draft in a browser and looks for problems |
+| `site ready` | Before publishing: asks every address that the site leads to |
+| `site live` | After publishing: looks for cookies, other servers and missing headers |
+| `site compare old new` | Says what differs for a visitor between two builds, page by page |
+| `site update` | Takes the newest version of this package, and compares the site before and after |
+
+The ones that open a browser need it once: `npx playwright-core install chromium`.
+
+`parts`, `examples` and `demos` are for WordPress products, and for people who read the code: the start of each script says which files it needs. `sources` runs the commands under `build` in your config, and `demos` runs a script of the product. Use them only with products that you trust.
+
+## Headers
+
+`dist/_headers` holds a strict content security policy, for hosts that read this file, such as Netlify, Cloudflare Pages and Spacefast. The footer says "This site does not track you." Turn off the statistics of your host, or it is not true. `site live` tells you.
+
+## Several sites that know each other
+
+Give each one the same `family.json`: a list with `slug`, `name`, `address`, `tagline`, `port` and `out`. The footers then lead to the other sites that are out. `site family` says when the lists differ.
+
+## Take part
+
+Found something wrong? [Open an issue](https://github.com/thomasguillot/documentation-site/issues). To change something, see [AGENTS.md](AGENTS.md) for how the package is built and tested.
+
+## License
+
+GPL-2.0-or-later. See [LICENSE](LICENSE). The drawings of the example were made for it, and have the same license.
