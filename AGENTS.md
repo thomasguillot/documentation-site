@@ -41,6 +41,7 @@ To see a change in a real site before it has a tag, install the folder there: `n
 - The servers are for this computer only.
 - A new token gets a plain value in `neutral.css`, so that the sites that do not know it stay as they are.
 - Every page reads without JavaScript. The sidebar on a phone is a popover that the browser opens. Fumadocs renders at build time, and React is only sent when somebody searches. Do not add `client:` to a component.
+- Motion has a purpose, and takes its time and curve from the `--motion-` values at the top of `site.css`. Colors change under a mouse only. A jump on the page and the search never move, and with reduced motion nothing does.
 - Text has a contrast of WCAG AA. The audit measures it, also on paper.
 - No tracking, no cookies, no pop-ups, no request to another server.
 - A script checks what it needs before it changes anything, and replaces its old output only when the new one is complete.

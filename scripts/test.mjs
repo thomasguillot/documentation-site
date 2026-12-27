@@ -149,8 +149,35 @@ if ( ! twoMarks.status ) {
 		kept.push( await visit.evaluate( () => [ document.documentElement.dataset.style, document.documentElement.dataset.palette, getComputedStyle( document.body ).backgroundColor === 'rgb(255, 0, 0)' ].join() ) );
 	}
 	test( 'a palette that is gone falls back to the first one, and the style stays', kept.join( ' ' ) === 'dark,blue,true dark,,false', kept.join( ' ' ) );
+	const moving = {};
+	for ( const reducedMotion of [ 'no-preference', 'reduce' ] ) {
+		const phone = await window.newPage( { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion } );
+		await phone.goto( marks.address + '/install/' );
+		const running = () => phone.evaluate( () => document.getAnimations().map( ( { transitionProperty, animationName, effect } ) => ( transitionProperty ?? animationName ) + ' ' + effect.getTiming().duration ).sort() );
+		const jump = await phone.evaluate( () => {
+			scrollTo( 0, 500 );
+			return scrollY;
+		} );
+		const button = phone.getByRole( 'button', { name: 'All pages' } );
+		await button.evaluate( ( element ) => element.click() );
+		const opening = await running();
+		await phone.waitForTimeout( 500 );
+		const { x } = await phone.locator( '.docs-nav' ).boundingBox();
+		await phone.locator( '.docs-nav__close' ).evaluate( ( element ) => element.click() );
+		const closing = await running();
+		await phone.waitForTimeout( 400 );
+		const isGone = ! await phone.locator( '.docs-nav' ).isVisible();
+		await phone.locator( '[data-open-search]' ).click();
+		await phone.getByRole( 'combobox' ).waitFor();
+		moving[ reducedMotion ] = { jump, opening, x, closing, isGone, search: await running(), hasHover: await phone.evaluate( () => matchMedia( '(hover: hover) and (pointer: fine)' ).matches ) };
+	}
 	await window.close();
 	marks.stop();
+	const { 'no-preference': lively, reduce: calm } = moving;
+	const isSlide = ( list, time ) => list.includes( 'translate ' + time ) && list.includes( 'opacity ' + time );
+	test( 'the panel with all pages slides in and leaves faster', isSlide( lively.opening, 300 ) && isSlide( lively.closing, 150 ) && lively.x === 0 && lively.isGone, JSON.stringify( lively ) );
+	test( 'nothing moves for people who ask for less motion', ! [ ...calm.opening, ...calm.closing ].some( ( item ) => / [1-9]/.test( item ) ) && calm.x === 0 && calm.isGone, JSON.stringify( calm ) );
+	test( 'a jump and the search have no motion, and a finger has no hover', [ lively, calm ].every( ( { jump, search, hasHover } ) => jump === 500 && ! search.some( ( item ) => / [1-9]/.test( item ) ) && ! hasHover ), JSON.stringify( moving ) );
 	test( 'the mark follows the style of the page, whatever the device is set to', seen.join( ' ' ) === '/mark.svg /mark-dark.svg /mark.svg /mark-dark.svg', seen.join( ' ' ) );
 }
 
