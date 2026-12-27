@@ -1,17 +1,19 @@
 ---
 import type { MarkdownHeading } from 'astro';
-import { groups, here, product, repository, site, tree } from '../lib/site';
+import { groups, here, pages, product, repository, site, tree } from '../lib/site';
+import { markdownOf } from '../text.mjs';
 import Base from './Base.astro';
 import { DocsShell } from './DocsShell';
 
 type Props = { title: string; description: string; headings?: MarkdownHeading[]; source?: string };
 const { title, description, headings = [], source } = Astro.props;
 const pathname = here( Astro.url );
+const markdown = pages.some( ( { href } ) => href === pathname ) && pathname !== '/' ? markdownOf( pathname ) : undefined;
 const toc = headings.filter( ( { depth } ) => depth === 2 || depth === 3 ).map( ( { depth, text, slug } ) => ( { depth, title: text, url: '#' + slug } ) );
 const group = groups.find( ( { pages } ) => pages.some( ( { href } ) => href === pathname ) );
 ---
 
-<Base title={ title } description={ description } isDocs>
+<Base title={ title } description={ description } markdown={ markdown } isDocs>
 	<div class="docs-bar">
 		<div class="wrap">
 			<button type="button" popovertarget="docs-nav">All pages</button>
@@ -31,6 +33,7 @@ const group = groups.find( ( { pages } ) => pages.some( ( { href } ) => href ===
 		<p class="docs-source">
 			{ product.version && `For ${ site.name } ${ product.version }. ` }
 			{ source && <a href={ `${ repository }/blob/${ site.branch }/${ source }` }>Improve this page on GitHub</a> }
+			{ markdown && <a href={ markdown }>View as Markdown</a> }
 		</p>
 	</DocsShell>
 </Base>

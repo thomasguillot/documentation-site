@@ -32,6 +32,15 @@ for ( const path of [ '/', '/docs/', ...demos.map( ( { href } ) => href ) ] ) {
 	await page.evaluate( () => scrollTo( 0, document.body.scrollHeight ) );
 	await page.waitForTimeout( 4000 );
 }
+// One page of the text for programs: it is there, and search engines are asked to leave it.
+const index = await context.request.get( address + '/llms.txt' ).catch( () => null );
+const first = index?.ok() && ( await index.text() ).match( /\]\((\S+?\.md)\)/ )?.[ 1 ];
+const text = first && await context.request.get( first ).catch( () => null );
+if ( ! text?.ok() ) {
+	problems.add( first ? first + ' does not answer' : '/llms.txt does not answer, or names no page' );
+} else if ( ! text.headers()[ 'x-robots-tag' ]?.includes( 'noindex' ) ) {
+	problems.add( first + ' can be found by search engines' );
+}
 ( await context.cookies() ).forEach( ( { name } ) => problems.add( 'It sets a cookie, ' + name ) );
 await browser.close();
 problems.forEach( ( problem ) => console.error( problem ) );

@@ -301,6 +301,39 @@ test( 'nothing on the page has run', ! await visitor.evaluate( () => 'PWN' in wi
 await browser.close();
 shown.stop();
 
+/* The same pages as text, for programs */
+
+const hidden = [ 'keyword-hidden', 'comment-hidden', 'title-hidden', 'unused-hidden', 'alt-comment-hidden' ];
+write( [ [
+	'<!-- comment-hidden -->',
+	'[a link](install.md "title-hidden") and [a section](#real) <!-- alt-comment-hidden -->',
+	'[unused]: https://example.com/unused-hidden',
+	'\\# Not a page',
+	'Not a heading\\\n\\=\\=\\=',
+	'<h1>Not a heading</h1> <script>PWN</script> &lt;img src=x&gt; &amp;copy;',
+	'\\[not a link\\](no-such) \\!\\[no picture\\](x.png)',
+	`${ fence }\`md\n${ fence }\n# Still code\n${ fence }\``,
+	'## Real',
+] .join( '\n\n' ) ] );
+const config = join( hostile, 'site.config.mjs' );
+writeFileSync( config, readFileSync( config, 'utf8' ).replace( "doc: 'hostile-0.md' }", "doc: 'hostile-0.md', keywords: 'keyword-hidden' }" ) );
+writeFileSync( page0, readFileSync( page0, 'utf8' ).replace( '# Hostile 0', () => '# A \\[title\\](no-title)' ) );
+const eighth = siteIn( hostile, 'build' );
+const inDist = ( file ) => ( existsSync( join( hostile, 'dist', file ) ) ? readFileSync( join( hostile, 'dist', file ), 'utf8' ) : '' );
+const [ one, index, full ] = [ 'hostile-0.md', 'llms.txt', 'llms-full.txt' ].map( inDist );
+test( 'a page builds as text', eighth.status === 0 && Boolean( one && index && full ), said( eighth ) );
+test( 'nothing hidden in a page is in its text', ! hidden.some( ( word ) => ( one + index + full ).includes( word ) ), one );
+const { fromMarkdown } = await import( 'mdast-util-from-markdown' );
+const nodesOf = ( node ) => [ node, ...( node.children ?? [] ).flatMap( nodesOf ) ];
+const [ inOne, inIndex, inFull ] = [ one, index, full ].map( ( text ) => nodesOf( fromMarkdown( text ) ) );
+const strangers = [ ...inOne, ...inIndex, ...inFull ].filter( ( node ) => node.type === 'html' || node.type === 'image' || ( node.type === 'link' && /no-(such|title)/.test( node.url ) ) );
+test( 'text of a page stays text', ! strangers.length && one.includes( 'Still code' ) && one.includes( 'Not a page' ), one );
+const pagesIn = inIndex.filter( ( node ) => node.type === 'link' && node.url.endsWith( '.md' ) ).length;
+test( 'no page can start another one in the text of all pages', inFull.filter( ( node ) => node.type === 'heading' && node.depth === 1 ).length === pagesIn, full );
+test( 'links lead to the text of a page', one.includes( '(https://lampwick.example/install.md)' ) && one.includes( '(https://lampwick.example/hostile-0.md#real)' ), one );
+test( 'a page names its text', inDist( 'hostile-0/index.html' ).includes( '<link rel="alternate" type="text/markdown" href="/hostile-0.md">' ) && inDist( '_headers' ).includes( '/hostile-0.md\n  X-Robots-Tag: noindex' ) );
+test( 'a site in a folder has it in the text too', read( 'llms.txt' ).includes( 'https://me.example/docs/install.md' ) && read( 'install/index.html' ).includes( 'href="/docs/install.md"' ) );
+
 /* The servers */
 
 const { address, stop } = await serve( join( example, 'dist' ) );
