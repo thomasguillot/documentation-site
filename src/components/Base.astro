@@ -70,7 +70,7 @@ const target = isDocs ? 'nd-page' : 'main';
 		{ isDocs ? <slot /> : <main id="main" tabindex="-1"><slot /></main> }
 		<footer class="foot">
 			<div class="wrap foot__in">
-				<p class="foot__name" aria-hidden="true"><svg viewBox={ box } focusable="false"><text textLength={ inUnits( name.length ) } lengthAdjust="spacingAndGlyphs">{ letters.join( '' ) }<tspan>{ lastLetter }</tspan></text></svg></p>
+				<p class="foot__name" aria-hidden="true"><svg viewBox={ box } preserveAspectRatio="xMinYMid" focusable="false"><text textLength={ inUnits( name.length ) } lengthAdjust="spacingAndGlyphs">{ letters.join( '' ) }<tspan>{ lastLetter }</tspan></text></svg></p>
 				<div class="foot__cols">
 					<p>{ site.tagline }{ terms && ` ${ terms }${ site.license ? ', under the ' + site.license : '' }.` }{ product.version && ` These pages describe version ${ product.version }.` }</p>
 					<ul class="foot__links">
