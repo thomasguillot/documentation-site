@@ -29,7 +29,7 @@ import { pathToFileURL } from 'node:url';
  * @property {string} [social] The alternative text of images/social.png.
  * @property {{ text: string, href: string }} [menu] The first link in the header.
  * @property {{ text: string, href: string }[]} [links] More links in the footer.
- * @property {{ slug: string, relation: string, pages?: { here: string, there: string, file?: string }[] }} [related] Another site of the family. `pages` match, and `file` is where to read a page before that site is out.
+ * @property {{ slug: string, relation: string, menu?: boolean, pages?: { here: string, there: string, file?: string }[] }} [related] Another site of the family. With `menu`, its name is the last link in the header once it is out. `pages` match, and `file` is where to read a page before that site is out.
  * @property {Demo[]} [demos] Static copies of demo sites, in generated/demo/.
  * @property {Record< string, string >} [moved] Addresses that a page had before, such as { '/old/': '/new/' }. They redirect.
  * @property {{ title: string, pages: Page[] }[]} docs The sidebar. `doc` is a file in the docs/ folder of the product. A page without `href` is planned: it is listed, but not linked.
