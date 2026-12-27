@@ -1,0 +1,62 @@
+---
+import { choices } from '../lib/site';
+
+const { styles, palettes } = choices!;
+---
+
+<div class="style-bar" data-style-bar data-choices={ JSON.stringify( { style: styles, palette: palettes } ) } hidden>
+	<div class="wrap"><p role="status"></p><button type="button" class="button button--small">Back to the default</button></div>
+</div>
+
+<script>
+	type Kind = 'style' | 'palette';
+	const bar = document.querySelector< HTMLElement >( '[data-style-bar]' )!;
+	const text = bar.querySelector( 'p' )!;
+	const choices: Record< Kind, { slug: string; title: string }[] > = JSON.parse( bar.dataset.choices! );
+	const kinds = Object.keys( choices ) as Kind[];
+	const root = document.documentElement;
+
+	/** The rules of the chosen style, taken from the page that shows the styles. The other pages get them from here. */
+	const rulesFor = () => [ ...document.styleSheets ].flatMap( ( sheet ) => [ ...sheet.cssRules ] ).filter( ( rule ) => rule instanceof CSSStyleRule && /^:root\[data-(style|palette)/.test( rule.selectorText ) && ( root.matches( rule.selectorText ) || /\.print$/.test( rule.selectorText ) ) ).map( ( rule ) => rule.cssText ).join( '' );
+
+	function update() {
+		const names = kinds.flatMap( ( kind ) => choices[ kind ].find( ( { slug } ) => slug === root.dataset[ kind ] )?.title ?? [] );
+		bar.hidden = ! names.length;
+		text.textContent = names.length ? `This site is shown in ${ names.join( ' with ' ) }.` : '';
+		document.querySelectorAll< HTMLElement >( '[data-try][aria-pressed]' ).forEach( ( button ) => {
+			const kind = button.dataset.kind as Kind;
+			button.setAttribute( 'aria-pressed', String( button.dataset.try === ( root.dataset[ kind ] ?? choices[ kind ][ 0 ].slug ) ) );
+		} );
+	}
+	function choose( kind: Kind, slug?: string ) {
+		if ( ! slug || slug === choices[ kind ][ 0 ]?.slug ) {
+			delete root.dataset[ kind ];
+		} else {
+			root.dataset[ kind ] = slug;
+		}
+	}
+	function save() {
+		const { style, palette } = root.dataset;
+		try {
+			if ( style || palette ) {
+				sessionStorage.setItem( 'look', JSON.stringify( { data: { ...( style && { style } ), ...( palette && { palette } ) }, css: rulesFor() } ) );
+			} else {
+				sessionStorage.removeItem( 'look' );
+			}
+		} catch {}
+		update();
+	}
+	bar.querySelector( 'button' )!.addEventListener( 'click', () => {
+		kinds.forEach( ( kind ) => choose( kind ) );
+		save();
+		document.querySelector< HTMLElement >( '.wordmark' )!.focus( { preventScroll: true } );
+	} );
+	document.addEventListener( 'click', ( event ) => {
+		const button = ( event.target as Element ).closest< HTMLElement >( '[data-try]' );
+		if ( button ) {
+			choose( button.dataset.kind as Kind, button.dataset.try );
+			save();
+		}
+	} );
+	update();
+</script>

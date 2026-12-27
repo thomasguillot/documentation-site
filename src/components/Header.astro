@@ -1,0 +1,20 @@
+---
+import { here, mark, menu, pages, site } from '../lib/site';
+
+const pathname = here( Astro.url );
+const isListed = menu.some( ( { href } ) => href === pathname );
+const isDoc = pages.some( ( { href } ) => href === pathname );
+---
+
+<header class="head">
+	<div class="wrap head__in">
+		<a class:list={ [ 'wordmark', mark && 'wordmark--marked' ] } href="/" aria-current={ pathname === '/' ? 'page' : undefined }>{ mark && <img src="/favicon.svg" alt="" width="32" height="32" /> }<b>{ site.name }</b>{ ' ' }<span>{ site.kind }</span></a>
+		<nav class="menu" aria-label="Main">
+			{ menu.map( ( { text, href } ) => <a href={ href } aria-current={ href === pathname ? 'page' : href === '/docs/' && isDoc && ! isListed ? 'true' : undefined }>{ text }</a> ) }
+		</nav>
+		<button type="button" class="search-button" data-open-search={ site.name } aria-haspopup="dialog">
+			<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 4 11.6l4.5 4.5 1.1-1.1-4.5-4.5A6.5 6.5 0 0 0 10.5 4Zm0 1.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" fill="currentColor" /></svg>
+			<span>Search</span>
+		</button>
+	</div>
+</header>

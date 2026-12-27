@@ -1,0 +1,107 @@
+---
+import 'documentation-site/look.css';
+import 'documentation-site/own.css';
+import '../styles/site.css';
+import { choices, contribute, counterpart, duotones, family, here, linkTo, product, related, repository, site, terms } from '../lib/site';
+import Duotones from './Duotones.astro';
+import Header from './Header.astro';
+import StyleBar from './StyleBar.astro';
+
+const { title, description, isDocs = false } = Astro.props;
+const social = Object.values( import.meta.glob< { default: ImageMetadata } >( '/images/social.png', { eager: true } ) )[ 0 ]?.default;
+const canonical = new URL( Astro.url.pathname, Astro.site );
+const pathname = here( Astro.url );
+const isHome = pathname === '/';
+const fullTitle = isHome ? `${ site.name }: ${ title }` : `${ title.replace( ' ' + site.name, '' ) } | ${ site.name }`;
+const target = isDocs ? 'nd-page' : 'main';
+---
+
+<!doctype html>
+<html lang="en-US">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{ fullTitle }</title>
+		<meta name="description" content={ description } />
+		<link rel="canonical" href={ canonical } />
+		<meta property="og:title" content={ fullTitle } />
+		<meta property="og:description" content={ description } />
+		<meta property="og:url" content={ canonical } />
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content={ site.name } />
+		{ social && (
+			<Fragment>
+				<meta property="og:image" content={ new URL( social.src, Astro.site ) } />
+				<meta property="og:image:width" content="1200" />
+				<meta property="og:image:height" content="630" />
+				<meta property="og:image:alt" content={ site.social } />
+				<meta name="twitter:card" content="summary_large_image" />
+			</Fragment>
+		) }
+		{ ! site.out && <meta name="robots" content="noindex" /> }
+		<meta name="color-scheme" content={ site.scheme } />
+		<link rel="icon" href="/favicon.ico" sizes="32x32" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="sitemap" href="/sitemap-index.xml" />
+		<noscript><style is:inline>[data-open-search], [data-try], [data-interactive] { display: none !important; }</style></noscript>
+		{ choices && (
+			<script is:inline>
+				try {
+					const look = JSON.parse( sessionStorage.getItem( 'look' ) );
+					if ( look ) {
+						Object.assign( document.documentElement.dataset, look.data );
+						document.head.append( Object.assign( document.createElement( 'style' ), { textContent: look.css } ) );
+					}
+				} catch {}
+			</script>
+		) }
+	</head>
+	<body>
+		<a class="skip" href={ '#' + target }>Skip to content</a>
+		{ duotones.length > 0 && <Duotones /> }
+		<Header />
+		{ choices && <StyleBar /> }
+		{ isDocs ? <slot /> : <main id="main" tabindex="-1"><slot /></main> }
+		<footer class="foot">
+			<div class="wrap foot__in">
+				<p class="foot__name" style={ `--letters: ${ site.name.length }` } aria-hidden="true">{ site.name }</p>
+				<div class="foot__cols">
+					<p>{ site.tagline }{ terms && ` ${ terms }${ site.license ? ', under the ' + site.license : '' }.` }{ product.version && ` These pages describe version ${ product.version }.` }</p>
+					<ul class="foot__links">
+						<li><a href="/docs/">Docs</a></li>
+						<li><a href={ repository }>GitHub</a></li>
+						<li><a href={ repository + '/issues' }>Report a problem</a></li>
+						<li><a href={ contribute }>Contribute</a></li>
+						{ site.links.map( ( { text, href } ) => <li><a href={ href }>{ text }</a></li> ) }
+					</ul>
+					<p>
+						{ related && <Fragment>{ site.related!.relation }{ ' ' }<a href={ counterpart( pathname ) }>Go to { related.name }</a><br /></Fragment> }
+						{ site.note } This site does not track you.
+					</p>
+				</div>
+				{ family.length > 0 && <p class="foot__family">{ site.free ? 'Also free' : 'See also' }: { family.map( ( { slug, name }, index ) => <Fragment>{ index > 0 && ', ' }<a href={ linkTo( slug ) }>{ name }</a></Fragment> ) }.</p> }
+			</div>
+		</footer>
+		<script>
+			const button = document.querySelector< HTMLButtonElement >( '[data-open-search]' )!;
+			// React and the search arrive when somebody searches, not before.
+			const load = () => import( './SearchDialog' );
+			const open = async () => {
+				button.setAttribute( 'aria-busy', 'true' );
+				try {
+					( await load() ).openSearch( button.dataset.openSearch! );
+				} finally {
+					button.removeAttribute( 'aria-busy' );
+				}
+			};
+			button.addEventListener( 'pointerenter', load, { once: true } );
+			button.addEventListener( 'click', open );
+			addEventListener( 'keydown', ( event ) => {
+				if ( ( event.metaKey || event.ctrlKey ) && event.key.toLowerCase() === 'k' ) {
+					event.preventDefault();
+					open();
+				}
+			} );
+		</script>
+	</body>
+</html>

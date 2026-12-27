@@ -1,0 +1,64 @@
+---
+import { blocks, heights, site } from '../lib/site';
+
+const { themes } = site.examples!;
+const { block, theme = themes[ 0 ].slug, maxHeight, label = theme !== site.slug, example = block } = Astro.props;
+const title = blocks.find( ( item ) => item.slug === block )!.title;
+const name = themes.find( ( item ) => item.slug === theme )!.name;
+---
+
+<figure class:list={ [ 'shot', maxHeight && 'shot--cut' ] } data-frame={ block }>
+	{ label && <figcaption>{ name }</figcaption> }
+	<iframe
+		class="frame"
+		src={ `/examples/${ theme }/${ example }.html` }
+		title={ `${ title } block in ${ name }` }
+		data-example={ example }
+		data-title={ title }
+		data-max={ maxHeight }
+		loading="lazy"
+		data-tallest={ ( heights[ example ] ?? heights[ block ] ).tallest }
+		style={ `height: ${ Math.min( ( heights[ example ] ?? heights[ block ] ).first, maxHeight ?? Infinity ) }px` }
+	></iframe>
+	{ maxHeight && <p class="shot__more" aria-hidden="true">Scroll for more</p> }
+</figure>
+
+<script>
+	const wide = matchMedia( '(min-width: 961px)' );
+	const measure = ( frame: HTMLIFrameElement ) => {
+		const doc = frame.contentDocument;
+		if ( ! doc?.body?.childElementCount ) {
+			return;
+		}
+		const content = doc.querySelector( '.example' );
+		if ( ! content ) {
+			return;
+		}
+		const height = Math.ceil( content.getBoundingClientRect().height );
+		// On wide screens the frame keeps the height of the tallest theme, so that switching moves nothing.
+		const max = Number( frame.dataset.max ) || Infinity;
+		const room = wide.matches && max === Infinity && frame.closest( '[data-frames]' ) ? Math.max( height, Number( frame.dataset.tallest ) ) : height;
+		frame.style.height = Math.min( room, max ) + 'px';
+	};
+	const frames = [ ...document.querySelectorAll< HTMLIFrameElement >( 'iframe.frame' ) ];
+	const observer = new ResizeObserver( ( entries ) => entries.forEach( ( entry ) => measure( entry.target as HTMLIFrameElement ) ) );
+	for ( const frame of frames ) {
+		frame.addEventListener( 'load', () => {
+			measure( frame );
+			frame.contentDocument?.fonts.ready.then( () => measure( frame ) );
+		} );
+		measure( frame );
+		observer.observe( frame );
+	}
+
+	for ( const picker of document.querySelectorAll< HTMLElement >( '[data-theme-picker]' ) ) {
+		picker.hidden = false;
+		picker.addEventListener( 'change', ( event ) => {
+			const { value, dataset } = event.target as HTMLInputElement;
+			for ( const frame of picker.closest( '[data-frames]' )!.querySelectorAll< HTMLIFrameElement >( 'iframe.frame' ) ) {
+				frame.title = `${ frame.dataset.title } block in ${ dataset.name }`;
+				frame.contentWindow?.location.replace( new URL( `../${ value }/${ frame.dataset.example }.html`, frame.src ).href );
+			}
+		} );
+	}
+</script>

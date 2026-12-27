@@ -1,0 +1,16 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import Zoom from './Zoom.astro';
+
+type Props = { src: ImageMetadata; alt: string; width: number };
+const { src, alt, width } = Astro.props;
+const widths = [ 390, 656, 800, 960, 1280, 1600, 1920 ].filter( ( item ) => item <= src.width );
+const image = { src, alt, widths: widths.length ? widths : [ src.width ], sizes: `(min-width: 1100px) min(${ width }px, 46rem), min(${ width }px, 100vw)` };
+---
+
+<figure class="shot" style={ `--width: ${ width }px` }>
+	{ width > 400
+		? <Zoom src={ src }><Image { ...image } /></Zoom>
+		: <Image { ...image } /> }
+</figure>

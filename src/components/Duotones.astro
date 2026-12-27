@@ -1,0 +1,19 @@
+---
+import { duotones } from '../lib/site';
+
+const channel = ( hex: string, at: number ) => ( parseInt( hex.slice( at, at + 2 ), 16 ) / 255 ).toFixed( 4 );
+const table = ( colors: string[], at: number ) => colors.map( ( color ) => channel( color, at ) ).join( ' ' );
+---
+
+<svg class="duotones" aria-hidden="true" focusable="false" width="0" height="0">
+	{ duotones.map( ( { id, colors } ) => (
+		<filter id={ 'print-' + id } color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+			<feColorMatrix type="matrix" values=".299 .587 .114 0 0 .299 .587 .114 0 0 .299 .587 .114 0 0 0 0 0 1 0" />
+			<feComponentTransfer>
+				<feFuncR type="table" tableValues={ table( colors, 1 ) } />
+				<feFuncG type="table" tableValues={ table( colors, 3 ) } />
+				<feFuncB type="table" tableValues={ table( colors, 5 ) } />
+			</feComponentTransfer>
+		</filter>
+	) ) }
+</svg>

@@ -1,0 +1,11 @@
+---
+// Real parts of the theme, with its own styles in a shadow root, so that neither changes the other. They take the values of the page.
+const { layout, alt } = Astro.props;
+const [ { default: { parts, css } } ] = Object.values( import.meta.glob< { default: { parts: string[]; css: string } } >( '/generated/parts.json', { eager: true } ) );
+const markup = `<template shadowrootmode="open"><style>${ css }:host{background:none!important;display:block}${ layout }</style><div class="stage">${ parts.map( ( part ) => `<div>${ part }</div>` ).join( '' ) }</div></template>`;
+---
+
+<div class="parts">
+	<p class="sr">{ alt }</p>
+	<div aria-hidden="true" set:html={ markup }></div>
+</div>

@@ -1,0 +1,83 @@
+---
+title: Every component
+description: What a documentation page can hold, in the design of this site.
+---
+import Shot from './slots/Shot.astro';
+
+This page is only in the draft. It shows each part once, so that a change to the design can be checked in one place. It has **strong text**, a [link](/docs/), and `inline code`.
+
+## Steps
+
+1. Open the page. Each step is one thing to do.
+2. Choose **Save**. A step can have a second sentence, long enough to run onto another line on a small screen and on a large one.
+
+<Shot name="a-picture-to-take" alt="A picture that nobody took yet shows its name and its description in an empty frame." />
+
+3. Look at the result. The numbers go on after a picture.
+
+## Callouts
+
+<Callout type="info" title="Note">
+
+Something that helps, such as a [page to read first](/docs/).
+
+</Callout>
+
+<Callout type="warning" title="Warning">
+
+Something that can go wrong.
+
+</Callout>
+
+## Cards
+
+<Cards>
+<Card title="Install it" href="/docs/" description="Download the file and turn it on." />
+<Card title="Take the first steps" href="/docs/" description="From an empty page to one you can publish." />
+</Cards>
+
+## Code
+
+```css
+.site-header {
+	background: #101010;
+	padding-block: 1rem;
+}
+```
+
+<Tabs>
+<Tab title="CSS">
+
+```css
+.button { border-radius: 8px; }
+```
+
+</Tab>
+<Tab title="PHP">
+
+```php
+add_action( 'wp_head', 'my_function' );
+```
+
+</Tab>
+</Tabs>
+
+## Lists and tables
+
+- One point.
+- Another point, with `code` in it.
+
+| Setting | What it does |
+| --- | --- |
+| **Size** | Makes everything bigger or smaller |
+| `--gap` | The space between two parts |
+
+### A smaller heading
+
+The table of contents on wide screens shows this one too.
+
+## Buttons and labels
+
+<p class="buttons"><a class="button" href="/docs/">Main button</a><a class="button button--quiet" href="/docs/">Quiet button</a></p>
+
+<p class="label">A label</p>

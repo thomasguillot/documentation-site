@@ -1,0 +1,43 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import { choices, pages, product, site } from '../lib/site';
+import Base from './Base.astro';
+import Buttons from './Buttons.astro';
+import Figures from './Figures.astro';
+import HomeEnd from './HomeEnd.astro';
+import Lead from './Lead.astro';
+import Parts from './Parts.astro';
+import Section from './Section.astro';
+import StyleSamples from './StyleSamples.astro';
+
+/** The home page of a WordPress theme: live parts of it, patterns as pictures, and its styles to try. */
+type Props = { title: string; page: string; description: string; figures: [ number, string ][]; layout: string; alt: string };
+const { title, page, description, figures, layout, alt } = Astro.props;
+const { palettes } = choices!;
+const files = import.meta.glob< { default: ImageMetadata } >( '/images/part-*.jpg', { eager: true } );
+const shown = site.parts!.pictures.map( ( item ) => ( { ...item, title: product.patterns.find( ( { slug } ) => slug === item.pattern ).title, image: files[ `/images/part-${ item.pattern }.jpg` ].default } ) );
+const stylesPage = pages.find( ( { href } ) => href === '/styles/light-and-dark/' );
+---
+
+<Base title={ page } description={ description }>
+	<Lead title={ title }>
+		<Parts slot="stage" layout={ layout } alt={ alt } />
+		<p class="lead__standfirst"><slot /></p>
+		<Buttons />
+		<Fragment slot="rail"><Figures title="In the theme" items={ figures } /></Fragment>
+	</Lead>
+
+	<Section title="Build a page from patterns" id="how" more={ { href: '/docs/#patterns', text: 'All patterns' } }>
+		<ul class="cards cards--patterns">
+			{ shown.map( ( { title: name, text, image, href } ) => <li><Image src={ image } alt={ `The pattern ${ name }` } widths={ [ 400, 800, 1200 ] } format="avif" quality={ 65 } sizes="(min-width: 961px) 26rem, (min-width: 700px) 45vw, 100vw" /><h3><a href={ href }>{ name }</a></h3><p>{ text }</p></li> ) }
+		</ul>
+	</Section>
+
+	<Section title={ palettes.length ? 'Pick a style, then a palette' : 'Light and dark' } id="styles" more={ stylesPage && { href: stylesPage.href!, text: 'How to change them' } }>
+		<p class="intro" data-interactive>Try one here, and this whole site takes it on.</p>
+		<StyleSamples />
+	</Section>
+
+	<HomeEnd><slot name="facts" slot="facts" /></HomeEnd>
+</Base>

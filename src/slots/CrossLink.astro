@@ -1,0 +1,9 @@
+---
+import { isOut, linkTo } from '../lib/site';
+
+const { to, path } = Astro.props;
+// The page says "on the ... site". Until there is one, the link leads to GitHub, and says so.
+const label = isOut( to ) ? '' : ( await Astro.slots.render( 'default' ) ).trim().replace( / on the [\w ]+ site$/, '' ) + ', on GitHub';
+---
+
+<a href={ linkTo( to, path ) }>{ label ? <Fragment set:html={ label } /> : <slot /> }</a>

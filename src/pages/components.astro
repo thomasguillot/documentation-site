@@ -1,0 +1,9 @@
+---
+import { components } from '../lib/mdx';
+import Docs from '../components/Docs.astro';
+import * as Specimen from '../specimen.mdx';
+---
+
+<Docs title={ Specimen.frontmatter.title } description={ Specimen.frontmatter.description } headings={ Specimen.getHeadings() }>
+	<Specimen.Content components={ components } />
+</Docs>

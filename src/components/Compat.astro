@@ -1,0 +1,22 @@
+---
+import { isOut, product, site, versions } from '../lib/site';
+
+const { alone } = site;
+const rows = [ { ...product, name: site.name, note: alone }, ...versions.filter( ( { slug } ) => ! slug || isOut( slug ) ) ];
+---
+
+<div class="scroll" role="region" aria-label="Versions" tabindex="0">
+	<table class="table">
+		<thead><tr><th scope="col">Product</th><th scope="col">Version</th>{ product.requires && <Fragment><th scope="col">WordPress</th><th scope="col">Tested up to</th><th scope="col">PHP</th></Fragment> }{ alone && <th scope="col">On its own</th> }</tr></thead>
+		<tbody>
+			{ rows.map( ( item ) => (
+				<tr>
+					<th scope="row">{ item.name }</th>
+					<td>{ item.version }</td>
+					{ product.requires && <Fragment><td>{ item.requires } or later</td><td>{ item.tested }</td><td>{ item.php } or later</td></Fragment> }
+					{ alone && <td>{ item.note }</td> }
+				</tr>
+			) ) }
+		</tbody>
+	</table>
+</div>

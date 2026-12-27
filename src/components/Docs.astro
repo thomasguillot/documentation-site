@@ -1,0 +1,40 @@
+---
+import type { MarkdownHeading } from 'astro';
+import { groups, here, product, repository, site, tree } from '../lib/site';
+import Base from './Base.astro';
+import { DocsShell } from './DocsShell';
+
+type Props = { title: string; description: string; headings?: MarkdownHeading[]; source?: string };
+const { title, description, headings = [], source } = Astro.props;
+const pathname = here( Astro.url );
+const toc = headings.filter( ( { depth } ) => depth === 2 || depth === 3 ).map( ( { depth, text, slug } ) => ( { depth, title: text, url: '#' + slug } ) );
+const group = groups.find( ( { pages } ) => pages.some( ( { href } ) => href === pathname ) );
+---
+
+<Base title={ title } description={ description } isDocs>
+	<div class="docs-bar">
+		<div class="wrap">
+			<button type="button" popovertarget="docs-nav">All pages</button>
+		</div>
+	</div>
+	<DocsShell tree={ tree } pathname={ pathname } toc={ toc.length > 1 ? toc : [] }>
+		{ group && <p class="docs-group">{ group.title }</p> }
+		<h1 class="docs-title">{ title }</h1>
+		<p class="docs-lead">{ description }</p>
+		{ toc.length > 1 && (
+			<details class="docs-toc">
+				<summary>On this page</summary>
+				<ul>{ toc.filter( ( { depth } ) => depth === 2 ).map( ( item ) => <li><a href={ item.url }>{ item.title }</a></li> ) }</ul>
+			</details>
+		) }
+		<div class="text"><slot /></div>
+		<p class="docs-source">
+			{ product.version && `For ${ site.name } ${ product.version }. ` }
+			{ source && <a href={ `${ repository }/blob/${ site.branch }/${ source }` }>Improve this page on GitHub</a> }
+		</p>
+	</DocsShell>
+</Base>
+
+<script>
+	import '../lib/docs-page';
+</script>

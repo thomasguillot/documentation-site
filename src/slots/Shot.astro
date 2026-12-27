@@ -1,0 +1,16 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import Figure from '../components/Figure.astro';
+
+const files = import.meta.glob< { default: ImageMetadata } >( '/images/*.{jpg,png,webp}' );
+const { name, src, alt, inline } = Astro.props;
+const load = [ 'png', 'jpg', 'webp' ].map( ( type ) => files[ `/images/${ name }.${ type }` ] ).find( Boolean );
+const picture = src ?? ( await load?.() )?.default;
+---
+
+{ picture && inline
+	? <Image src={ picture } alt={ alt } width={ Math.round( Math.min( picture.width / 2, 960 ) ) } />
+	: picture
+	? <Figure src={ picture } alt={ alt } width={ Math.min( picture.width / 2, 960 ) } />
+	: <figure class="shot shot--missing" data-missing={ name }><p><b>Picture to take: { name }</b>{ alt }</p></figure> }

@@ -1,0 +1,6 @@
+---
+const { title, items } = Astro.props;
+---
+
+<h2 class="label">{ title }</h2>
+<dl class="figures">{ items.map( ( [ count, text ] ) => <div><dt>{ count }</dt><dd>{ text }</dd></div> ) }</dl>

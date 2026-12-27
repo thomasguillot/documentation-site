@@ -1,0 +1,16 @@
+---
+const { title } = Astro.props;
+---
+
+<div class="lead">
+	<div class="wrap">
+		<div class="lead__stage"><slot name="stage" /></div>
+		<div class="lead__row">
+			<div>
+				<h1 class="lead__title"><span class="highlight">{ title }</span></h1>
+				<div class="lead__text"><slot /></div>
+			</div>
+			<aside class="lead__rail"><slot name="rail" /></aside>
+		</div>
+	</div>
+</div>

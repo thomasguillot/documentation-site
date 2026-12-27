@@ -1,0 +1,20 @@
+---
+import { playground, site } from '../lib/site';
+
+const { demos } = site;
+---
+
+{ demos.length > 0 && (
+	<div class="demo-links">
+		<p>The demo opens at once, as a visitor sees it.{ demos.some( ( { blueprint } ) => blueprint ) && ' With WordPress in your browser you also get the editor, and it takes about 30 seconds to start.' }</p>
+		<ul class="demo-links__list" role="list">
+			{ demos.map( ( { href, name, blueprint } ) => (
+				<li>
+					{ name && <b>{ name }</b> }
+					<a class="button button--small" href={ href } aria-label={ name && `View the demo: ${ name }` }>View the demo</a>
+					{ blueprint && <a class="button button--small button--quiet" href={ playground( blueprint ) } aria-label={ name && `Try it in your browser: ${ name }` }>Try it in your browser</a> }
+				</li>
+			) ) }
+		</ul>
+	</div>
+) }

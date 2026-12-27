@@ -1,0 +1,13 @@
+---
+import { site } from '../lib/site';
+
+const { name = 'theme' } = Astro.props;
+const { themes } = site.examples!;
+---
+
+<fieldset class="picker" aria-label="Shown in" data-theme-picker hidden>
+	<b aria-hidden="true">Shown in</b>
+	{ themes.map( ( theme ) => (
+		<label><input type="radio" name={ name } value={ theme.slug } data-name={ theme.name } checked={ theme === themes[ 0 ] } autocomplete="off" /><span>{ theme.name }</span></label>
+	) ) }
+</fieldset>

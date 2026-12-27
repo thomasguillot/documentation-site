@@ -1,0 +1,28 @@
+---
+import { getCollection } from 'astro:content';
+import { Card, Cards } from 'fumadocs-ui/components/card';
+import DemoLinks from '../components/DemoLinks.astro';
+import Compat from '../components/Compat.astro';
+import Docs from '../components/Docs.astro';
+import H2 from '../components/docs/H2.astro';
+import { groups, hasPlanned, isDraft, site } from '../lib/site';
+
+const about = new Map( ( await getCollection( 'docs' ) ).map( ( { data } ) => [ `/${ data.path }/`, data.description ] ) );
+const slug = ( text: string ) => text.toLowerCase().replaceAll( ' ', '-' );
+const headings = [ ...groups.map( ( { title } ) => title ), 'Versions' ].map( ( text ) => ( { depth: 2, text, slug: slug( text ) } ) );
+---
+
+<Docs title={ site.name + ' docs' } description={ site.readers } headings={ headings }>
+	<DemoLinks />
+	{ groups.map( ( { title, pages } ) => (
+		<H2 id={ slug( title ) }>{ title }</H2>
+		<Cards>{ pages.map( ( { text, href } ) => <Card title={ text } href={ href } description={ href ? about.get( href ) : 'Planned.' } /> ) }</Cards>
+	) ) }
+	{ hasPlanned && <p>Pages without a link are planned.</p> }
+	{ isDraft && (
+		<H2 id="draft">Draft</H2>
+		<Cards><Card title="Every component" href="/draft/components/" description="What a documentation page can hold, in the design of this site." /></Cards>
+	) }
+	<H2 id="versions">Versions</H2>
+	<Compat />
+</Docs>

@@ -1,0 +1,36 @@
+---
+import { getCollection } from 'astro:content';
+import { contribute, groups, install, product, repository, site, terms } from '../lib/site';
+import Section from './Section.astro';
+
+const about = new Map( ( await getCollection( 'docs' ) ).map( ( { data } ) => [ `/${ data.path }/`, data.description ] ) );
+const starts = groups.filter( ( { title } ) => title !== 'Project' ).map( ( { title, pages: [ page ] } ) => ( { title, ...page } ) );
+---
+
+{ Astro.slots.has( 'facts' ) && (
+	<Section title="Good to know" id="facts">
+		<div class="thirds thirds--two"><slot name="facts" /></div>
+	</Section>
+) }
+
+{ starts.length > 0 && (
+	<Section title="Where to start" id="docs" more={ { href: '/docs/', text: 'All docs' } }>
+		<ul class="starts">
+			{ starts.map( ( { title, text, href } ) => <li><a href={ href }><span>{ title }</span><b>{ text }</b><small>{ about.get( href! ) }</small></a></li> ) }
+		</ul>
+	</Section>
+) }
+
+{ product.requires && (
+	<Section title="What it needs" id="versions">
+		<p class="intro">{ site.name } { product.version } needs WordPress { product.requires } and PHP { product.php }, or later. { site.alone } { install && <a href={ install }>How to install it</a> }</p>
+	</Section>
+) }
+
+<Section title={ terms || 'Take part' } id="free">
+	<div class="thirds">
+		{ site.free && <div><h3>Free, all of it</h3><p>{ site.everything } There is no paid version, and no account to create.</p></div> }
+		{ site.license && <div><h3>Open source</h3><p>{ site.name } is under the { site.license }{ product.requires && ', like WordPress' }. Read the code, change it, build on it. <a href={ repository }>{ site.name } on GitHub</a></p></div> }
+		<div><h3>Take part</h3><p>Found something wrong? <a href={ repository + '/issues' }>Report a problem</a>. Fixes, translations and ideas are welcome: <a href={ contribute }>how to contribute</a>.</p></div>
+	</div>
+</Section>

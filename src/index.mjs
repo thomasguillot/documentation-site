@@ -1,0 +1,94 @@
+// Turns the config of a site into one for Astro: the pages, the design, and the files for the host.
+import { copyFileSync, cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { styleWithBase, withBase } from './address.mjs';
+import mdx from '@astrojs/mdx';
+import react from '@astrojs/react';
+import sitemap from '@astrojs/sitemap';
+import tailwindcss from '@tailwindcss/vite';
+import { complete, isDraft, output, readJson, root } from './config.mjs';
+
+const here = ( path ) => fileURLToPath( new URL( path, import.meta.url ) );
+const PAGES = { '/404': '404.astro', '/docs': 'docs.astro', '/[...page]': 'page.astro', '/favicon.ico': 'favicon.ico.ts', '/favicon.svg': 'favicon.svg.ts', '/robots.txt': 'robots.txt.ts', '/search.json': 'search.json.ts' };
+
+/** Everything that the components know about the site. */
+const facts = ( site ) => ( {
+	site,
+	isDraft,
+	mark: existsSync( join( root, 'mark.svg' ) ) ? readFileSync( join( root, 'mark.svg' ), 'utf8' ) : '',
+	product: readJson( 'generated/data/product.json', site.product ?? {} ),
+	versions: readJson( 'generated/data/versions.json', [] ),
+	choices: readJson( 'generated/data/choices.json', null ),
+	duotones: readJson( 'generated/data/duotones.json', [] ),
+	blocks: readJson( 'generated/data/blocks.json', [] ),
+	heights: readJson( 'generated/data/heights.json', {} ),
+} );
+
+const vite = ( site ) => ( {
+	name: 'documentation-site',
+	enforce: 'pre',
+	resolveId: ( id ) => ( id === 'virtual:documentation-site' ? '\0' + id : undefined ),
+	load: ( id ) => ( id === '\0virtual:documentation-site' ? 'export default ' + JSON.stringify( facts( site ) ) : undefined ),
+	// Tailwind looks for class names by path, and npm decides where the package is.
+	transform: ( code, id ) => ( id.split( '?' )[ 0 ] === here( './styles/site.css' ) ? code.replaceAll( "@source 'fumadocs-ui/", `@source '${ dirname( createRequire( import.meta.url ).resolve( 'fumadocs-ui/package.json' ) ) }/` ) : undefined ),
+} );
+
+const integration = ( site ) => ( {
+	name: 'documentation-site',
+	hooks: {
+		'astro:config:setup': ( { addMiddleware, injectRoute } ) => {
+			if ( site.base ) {
+				addMiddleware( { entrypoint: new URL( './middleware.mjs', import.meta.url ), order: 'pre' } );
+			}
+			for ( const [ pattern, file ] of Object.entries( { ...PAGES, ...( isDraft && { '/draft/components': 'components.astro' } ) } ) ) {
+				injectRoute( { pattern, entrypoint: here( './pages/' + file ), prerender: true } );
+			}
+		},
+		'astro:build:done': ( { dir } ) => {
+			const demo = join( root, 'generated/demo' );
+			if ( existsSync( demo ) ) {
+				cpSync( demo, new URL( 'demo', dir ), { recursive: true } );
+			}
+			if ( site.base ) {
+				for ( const file of [ 'demo', 'examples' ].flatMap( ( name ) => ( existsSync( new URL( name, dir ) ) ? readdirSync( new URL( name, dir ), { recursive: true } ).map( ( path ) => new URL( name + '/' + path, dir ) ) : [] ) ).filter( ( { pathname } ) => /\.(html|css)$/.test( pathname ) ) ) {
+					const text = readFileSync( file, 'utf8' );
+					writeFileSync( file, file.pathname.endsWith( '.css' ) ? styleWithBase( text, site.base ) : withBase( text, site.base ) );
+				}
+			}
+			// Netlify, Cloudflare Pages and Spacefast read both files at the root of what is published, and serve neither.
+			copyFileSync( here( './headers' ), new URL( '_headers', dir ) );
+			if ( Object.keys( site.moved ).length ) {
+				writeFileSync( new URL( '_redirects', dir ), Object.entries( site.moved ).map( ( [ from, to ] ) => `${ site.base }${ from } ${ site.base }${ to } 301\n` ).join( '' ) );
+			}
+		},
+	},
+} );
+
+/** @param {import('./config.mjs').Config} config */
+export function website( config ) {
+	const site = complete( config );
+	const look = join( root, 'generated/styles/look.css' );
+	return {
+		site: new URL( site.address ).origin,
+		base: site.base || '/',
+		publicDir: './generated/public',
+		outDir: './' + output,
+		trailingSlash: 'always',
+		integrations: [ react(), mdx(), sitemap( { filter: ( page ) => ! page.includes( '/draft/' ) } ), integration( site ) ],
+		// Code takes the side of the page, also when a visitor tries another style.
+		markdown: { shikiConfig: { themes: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }, defaultColor: 'light-dark()' } },
+		vite: {
+			plugins: [ vite( site ), tailwindcss() ],
+			resolve: { alias: [
+				{ find: 'documentation-site/look.css', replacement: existsSync( look ) ? look : here( './styles/neutral.css' ) },
+				{ find: 'documentation-site/own.css', replacement: existsSync( join( root, 'look.css' ) ) ? join( root, 'look.css' ) : here( './styles/empty.css' ) },
+				{ find: /^documentation-site\/(components|slots)\//, replacement: here( './' ) + '$1/' },
+				{ find: 'documentation-site/site', replacement: here( './lib/site.ts' ) },
+				{ find: 'documentation-site/content', replacement: here( './content.ts' ) },
+			] },
+			ssr: { noExternal: [ 'documentation-site' ] },
+		},
+	};
+}

@@ -1,0 +1,12 @@
+---
+import { product } from '../lib/site';
+
+const { changelog = [] } = product;
+---
+
+{ changelog.map( ( { version, changes } ) => (
+	<section class="release">
+		<h2 id={ 'v' + version.replaceAll( '.', '-' ) }>{ version }</h2>
+		<ul>{ changes.map( ( change ) => <li>{ change }</li> ) }</ul>
+	</section>
+) ) }

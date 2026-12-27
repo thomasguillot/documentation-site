@@ -1,0 +1,32 @@
+---
+import { choices } from '../lib/site';
+
+const { styles, palettes } = choices!;
+const dots = [ 'primary', 'foreground', 'muted' ];
+---
+
+<ul class="samples">
+	{ styles.map( ( { slug, title }, index ) => (
+		<li>
+			<div class="sample" data-swatch={ slug } aria-hidden="true">
+				<b>Aa</b>
+				<div class="sample__card"><span></span><span></span><em class="button button--small">Button</em></div>
+			</div>
+			<p>{ title }</p>
+			<button type="button" class="button button--small button--quiet" data-kind="style" data-try={ slug } aria-pressed={ index === 0 ? 'true' : 'false' } aria-label={ 'Try it here: ' + title }>Try it here</button>
+		</li>
+	) ) }
+</ul>
+{ palettes.length > 0 && (
+	<h3 class="samples__title" id="palettes" data-interactive>{ palettes.length } palettes</h3>
+	<ul class="palettes">
+		{ palettes.map( ( { slug, title }, index ) => (
+			<li>
+				<button type="button" data-kind="palette" data-try={ slug } aria-pressed={ index === 0 ? 'true' : 'false' }>
+					<span data-swatch data-palette={ slug } aria-hidden="true">{ dots.map( ( dot ) => <i style={ `background: var(--${ dot })` }></i> ) }</span>
+					{ title }
+				</button>
+			</li>
+		) ) }
+	</ul>
+) }

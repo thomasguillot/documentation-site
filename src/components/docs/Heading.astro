@@ -1,0 +1,8 @@
+---
+const { as: Tag, id, ...rest } = Astro.props;
+const content = await Astro.slots.render( 'default' );
+// A link cannot hold another one.
+const isLink = id && ! /<a[\s>]/.test( content );
+---
+
+<Tag id={ id } { ...rest }>{ isLink ? <a class="anchor" href={ '#' + id }><Fragment set:html={ content } /></a> : <Fragment set:html={ content } /> }</Tag>
