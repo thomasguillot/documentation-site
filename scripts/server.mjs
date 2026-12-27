@@ -7,16 +7,16 @@ import { loadSite } from '../src/config.mjs';
 
 const { base } = await loadSite();
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.txt': 'text/plain', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.avif': 'image/avif', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.ico': 'image/x-icon' };
 
 function headersOf( folder ) {
 	const file = join( folder, '_headers' );
 	const blocks = existsSync( file ) ? readFileSync( file, 'utf8' ).trim().split( /\n\n+/ ) : [];
 	const rules = blocks.map( ( block ) => {
 		const [ source, ...lines ] = block.split( '\n' );
-		return [ source.replace( /\*$/, '' ), lines.map( ( line ) => line.trim().split( /:\s+(.*)/ ).slice( 0, 2 ) ) ];
+		return [ new RegExp( '^' + source.split( '*' ).map( ( part ) => part.replace( /[.+?^${}()|[\]\\]/g, '\\$&' ) ).join( '.*' ) + '$' ), lines.map( ( line ) => line.trim().split( /:\s+(.*)/ ).slice( 0, 2 ) ) ];
 	} );
-	return ( path ) => Object.fromEntries( rules.filter( ( [ start ] ) => path.startsWith( start ) ).flatMap( ( [ , headers ] ) => headers ) );
+	return ( path ) => Object.fromEntries( rules.filter( ( [ source ] ) => source.test( path ) ).flatMap( ( [ , headers ] ) => headers ) );
 }
 
 /** For this computer only. Port 0 takes a free one. Returns the address and a way to stop. */
@@ -31,7 +31,7 @@ export function serve( folder, port = 0 ) {
 			const path = address.slice( base.length );
 			const file = join( folder, path.endsWith( '/' ) ? path + 'index.html' : path );
 			const body = await readFile( file );
-			response.writeHead( 200, { ...headers( path ), 'Content-Type': TYPES[ extname( file ) ] ?? 'application/octet-stream' } ).end( body );
+			response.writeHead( 200, { 'Content-Type': TYPES[ extname( file ) ] ?? 'application/octet-stream', ...headers( path ) } ).end( body );
 		} catch {
 			response.writeHead( 404, { 'Content-Type': TYPES[ '.html' ] } ).end( await readFile( join( folder, '404.html' ) ).catch( () => 'The site is being rebuilt.' ) );
 		}

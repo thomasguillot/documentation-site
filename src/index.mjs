@@ -10,6 +10,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { lookFile, nameOf, ownFile } from './name.mjs';
 import { complete, isDraft, output, readJson, root } from './config.mjs';
+import { writeText } from './text.mjs';
 
 const here = ( path ) => fileURLToPath( new URL( path, import.meta.url ) );
 const textOf = ( file ) => ( existsSync( join( root, file ) ) ? readFileSync( join( root, file ), 'utf8' ) : '' );
@@ -54,7 +55,7 @@ const integration = ( site ) => ( {
 				injectRoute( { pattern, entrypoint: here( './pages/' + file ), prerender: true } );
 			}
 		},
-		'astro:build:done': ( { dir } ) => {
+		'astro:build:done': async ( { dir } ) => {
 			const demo = join( root, 'generated/demo' );
 			if ( existsSync( demo ) ) {
 				cpSync( demo, new URL( 'demo', dir ), { recursive: true } );
@@ -67,6 +68,7 @@ const integration = ( site ) => ( {
 			}
 			// Netlify, Cloudflare Pages and Spacefast read both files at the root of what is published, and serve neither.
 			copyFileSync( here( './headers' ), new URL( '_headers', dir ) );
+			await writeText( site, dir );
 			if ( Object.keys( site.moved ).length ) {
 				writeFileSync( new URL( '_redirects', dir ), Object.entries( site.moved ).map( ( [ from, to ] ) => `${ site.base }${ from } ${ site.base }${ to } 301\n` ).join( '' ) );
 			}

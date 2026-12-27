@@ -10,6 +10,7 @@ A website for your product, made from the Markdown you already have: a home page
 - **Documentation** with a sidebar, a table of contents, a search, steps, callouts, tabs, copy buttons and pictures that open in full size. It reads the docs/ folder of your product, so the text stays where the code is, and still reads well on GitHub.
 - **Your design.** Colors, typefaces, corners and spacing are one list of tokens. Without any, the site is plain black on white. The example changes three.
 - **Pages that are light and work for everybody.** Every page reads without JavaScript. The search arrives when somebody searches. The audit checks accessibility on every page, in four widths.
+- **Text for programs:** every page as Markdown, and [llms.txt](https://llmstxt.org) to find them.
 - **Checks that stop mistakes:** a dead link, a missing picture, a page that is in no menu, a download that does not answer.
 - **For WordPress:** the design taken from a theme.json, live blocks and patterns, styles that visitors can try, and demo sites as static pages.
 
@@ -132,6 +133,20 @@ Run `npx site` for the list. The most useful ones:
 The ones that open a browser need it once: `npx playwright-core install chromium`.
 
 `parts`, `examples` and `demos` are for WordPress products, and for people who read the code: the start of each script says which files it needs. `sources` runs the commands under `build` in your config, and `demos` runs a script of the product. Use them only with products that you trust.
+
+## Text for programs
+
+Somebody who uses your product may ask a coding assistant or a chat to help. A build writes the docs for it, as a reader sees them:
+
+| File | What it holds |
+| --- | --- |
+| `/llms.txt` | The name, the tagline, the version, and a list of the pages for each group of the sidebar |
+| `/install.md` | The page at `/install/` as Markdown, with links to the other Markdown pages. A picture is its alternative text |
+| `/llms-full.txt` | All pages, in the order of the sidebar |
+
+Each docs page links to its Markdown, under the text and in its head. These files are made from the built pages, so a comment or the keywords of a page are not in them. `llms.txt` also says which WordPress and PHP the product needs, what it needs besides, and its license, where the site has these facts. `site dev` does not make the files, and shows no link to them. A draft and a build have both.
+
+`site build` checks that every address in `llms.txt` exists. Through `_headers` the files are served as UTF-8, and search engines are asked to stay away, so that nothing is found twice. `site live` checks both on `llms.txt` and on one page.
 
 ## Headers
 

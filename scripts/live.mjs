@@ -32,6 +32,29 @@ for ( const path of [ '/', '/docs/', ...demos.map( ( { href } ) => href ) ] ) {
 	await page.evaluate( () => scrollTo( 0, document.body.scrollHeight ) );
 	await page.waitForTimeout( 4000 );
 }
+// The text for programs: the list and one of its pages are there, as UTF-8, and search engines are asked to leave them.
+const readText = async ( url, type ) => {
+	const response = await context.request.get( url ).catch( () => null );
+	if ( ! response?.ok() ) {
+		problems.add( `${ url } answers ${ response?.status() ?? 'nothing' }` );
+		return '';
+	}
+	const headers = response.headers();
+	if ( ! new RegExp( `^${ type };\\s*charset=utf-8$`, 'i' ).test( headers[ 'content-type' ] ?? '' ) ) {
+		problems.add( `${ url } is served as ${ headers[ 'content-type' ] ?? 'no type' }, not as ${ type } in UTF-8` );
+	}
+	if ( ! headers[ 'x-robots-tag' ]?.includes( 'noindex' ) ) {
+		problems.add( url + ' can be found by search engines' );
+	}
+	return response.text();
+};
+const list = await readText( address + '/llms.txt', 'text/plain' );
+const first = list.match( /\]\((\S+?\.md)\)/ )?.[ 1 ];
+if ( first ) {
+	await readText( first, 'text/markdown' );
+} else if ( list ) {
+	problems.add( '/llms.txt names no page' );
+}
 ( await context.cookies() ).forEach( ( { name } ) => problems.add( 'It sets a cookie, ' + name ) );
 await browser.close();
 problems.forEach( ( problem ) => console.error( problem ) );

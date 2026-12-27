@@ -7,7 +7,7 @@ import Duotones from './Duotones.astro';
 import Header from './Header.astro';
 import StyleBar from './StyleBar.astro';
 
-const { title, description, isDocs = false } = Astro.props;
+const { title, description, markdown, isDocs = false } = Astro.props;
 const social = Object.values( import.meta.glob< { default: ImageMetadata } >( '/images/social.png', { eager: true } ) )[ 0 ]?.default;
 const canonical = new URL( Astro.url.pathname, Astro.site );
 const pathname = here( Astro.url );
@@ -41,6 +41,7 @@ const lookScript = `try {
 		<title>{ fullTitle }</title>
 		<meta name="description" content={ description } />
 		<link rel="canonical" href={ canonical } />
+		{ markdown && <link rel="alternate" type="text/markdown" href={ markdown } /> }
 		<meta property="og:title" content={ fullTitle } />
 		<meta property="og:description" content={ description } />
 		<meta property="og:url" content={ canonical } />

@@ -1,6 +1,7 @@
 // Fails when a page is missing something, a link is dead, a picture is not taken, or generated/ is older than the product.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { extname, join } from 'node:path';
+import { fromMarkdown } from 'mdast-util-from-markdown';
 import { isDraft, loadSite, output, root } from '../src/config.mjs';
 import { outdated } from '../src/files.mjs';
 
@@ -133,6 +134,15 @@ for ( const file of pages ) {
 			say( 'no section for ' + href );
 		}
 	}
+}
+const addresses = ( node ) => [ ...( node.type === 'link' ? [ node.url ] : [] ), ...( node.children ?? [] ).flatMap( addresses ) ];
+for ( const address of files.includes( 'llms.txt' ) ? addresses( fromMarkdown( readIn( 'llms.txt' ) ) ) : [] ) {
+	if ( ! address.startsWith( site.address + '/' ) || ! existsSync( join( dist, decodeURIComponent( new URL( address ).pathname.slice( site.base.length ) ) ) ) ) {
+		problems.push( 'llms.txt: dead link ' + address );
+	}
+}
+if ( ! files.includes( 'llms.txt' ) ) {
+	problems.push( 'llms.txt is missing' );
 }
 const planned = site.docs.flatMap( ( group ) => group.pages ).filter( ( page ) => ! page.href );
 if ( site.out ) {

@@ -255,6 +255,8 @@ astro-static-slot, astro-slot { display: contents; }
 }
 #nd-page > .docs-source + div p:last-child { font-size: var(--small-size); }
 
+.docs-source a + a { margin-inline-start: 1rem; }
+
 .text { margin-block-start: 2rem; min-width: 0; }
 .text > * + * { margin-block-start: 1.125rem; }
 .text > :is(p, ul, ol, table) { max-width: 44rem; }
