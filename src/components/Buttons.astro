@@ -7,9 +7,9 @@ const demo = site.demos.length === 1 ? site.demos[ 0 ] : undefined;
 const { blueprint = demo?.blueprint } = Astro.props;
 ---
 
+{ terms && <p class="lead__standfirst lead__terms">{ terms }.</p> }
 <p class="buttons">
 	<a class="button" href={ download }>Download { site.name }</a>
 	{ demo && <a class="button button--quiet" href={ demo.href }>View the demo</a> }
 	{ blueprint && <a class="button button--quiet" href={ playground( blueprint ) }>Try it in your browser</a> }
-	{ terms && <b>{ terms }</b> }
 </p>
