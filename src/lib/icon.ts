@@ -6,10 +6,21 @@ const svg = mark || `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"
 
 export const svgIcon = () => new Response( svg, { headers: { 'Content-Type': 'image/svg+xml' } } );
 
-/** An ICO file that holds one 32 pixel PNG, for what asks for /favicon.ico. */
+const SIZES = [ 16, 32, 48 ];
+
+/** An ICO file for what asks for /favicon.ico, with a PNG for each size, so that a browser does not have to scale one. */
 export async function icoIcon() {
-	const png = await sharp( Buffer.from( svg ), { density: 288 } ).resize( 32, 32 ).png().toBuffer();
-	const head = Buffer.from( [ 0, 0, 1, 0, 1, 0, 32, 32, 0, 0, 1, 0, 32, 0, 0, 0, 0, 0, 22, 0, 0, 0 ] );
-	head.writeUInt32LE( png.length, 14 );
-	return new Response( new Uint8Array( Buffer.concat( [ head, png ] ) ), { headers: { 'Content-Type': 'image/x-icon' } } );
+	const pictures = await Promise.all( SIZES.map( ( size ) => sharp( Buffer.from( svg ), { density: 576 } ).resize( size, size ).png().toBuffer() ) );
+	const head = Buffer.alloc( 6 + 16 * SIZES.length );
+	head.writeUInt16LE( 1, 2 );
+	head.writeUInt16LE( SIZES.length, 4 );
+	let start = head.length;
+	SIZES.forEach( ( size, index ) => {
+		const at = 6 + 16 * index;
+		head.set( [ size, size, 0, 0, 1, 0, 32, 0 ], at );
+		head.writeUInt32LE( pictures[ index ].length, at + 8 );
+		head.writeUInt32LE( start, at + 12 );
+		start += pictures[ index ].length;
+	} );
+	return new Response( new Uint8Array( Buffer.concat( [ head, ...pictures ] ) ), { headers: { 'Content-Type': 'image/x-icon' } } );
 }
