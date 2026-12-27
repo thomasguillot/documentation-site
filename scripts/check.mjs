@@ -5,6 +5,7 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import { isDraft, loadSite, output, root } from '../src/config.mjs';
 import { outdated } from '../src/files.mjs';
 import { findHidden } from '../src/hidden.mjs';
+import { outOfSight } from '../src/markdown.mjs';
 
 const site = await loadSite();
 const dist = join( root, output );
@@ -17,7 +18,8 @@ const readIn = ( file ) => readFileSync( join( dist, file ), 'utf8' );
 // A build reads the pages that are committed, which `site docs` may have written some time ago.
 const inGenerated = existsSync( join( root, 'generated/docs' ) ) ? readdirSync( join( root, 'generated/docs' ), { recursive: true } ).map( String ).filter( ( name ) => name.endsWith( '.mdx' ) ).map( ( name ) => 'generated/docs/' + name ) : [];
 for ( const file of [ ...inGenerated, 'generated/data/product.json' ].filter( ( name ) => existsSync( join( root, name ) ) ) ) {
-	findHidden( readFileSync( join( root, file ), 'utf8' ) ).forEach( ( { line, problem } ) => problems.push( `${ file }:${ line }: ${ problem }` ) );
+	const text = readFileSync( join( root, file ), 'utf8' );
+	[ ...findHidden( text ), ...( file.endsWith( '.mdx' ) ? outOfSight( text ) : [] ) ].forEach( ( { line, problem } ) => problems.push( `${ file }:${ line }: ${ problem }` ) );
 }
 
 for ( const file of files.filter( ( name ) => name.startsWith( 'examples/' ) && name.endsWith( '.html' ) ) ) {

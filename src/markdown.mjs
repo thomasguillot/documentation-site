@@ -45,23 +45,69 @@ export const searchWords = ( text ) => text.replaceAll( '&', '&amp;' ).replaceAl
 const isAddress = ( value ) => /^(https:\/\/[^\s]*|\/(?!\/)[^\s\\]*|#[^\s]*|\.{0,2}[\w%~-][\w%~./-]*(#[^\s]*)?)$/.test( value );
 const ADDRESSES = /^(action|address|data|formaction|href|link|path|poster|src|srcdoc|srcset|to|url)$/i;
 
+/** A tag or a comment shows nothing. Other HTML shows as text. */
+const shows = ( node ) => ( node.type === 'html' ? isSeen( node.value.split( HTML ).filter( ( part, index ) => ! ( index % 2 ) ).join( '' ) ) : [ 'image', 'imageReference' ].includes( node.type ) || isSeen( node.value ?? '' ) || Boolean( node.children?.some( shows ) ) );
+/** A link to a section that shows no words, as some editors leave behind. It is taken out of the page. */
+const isLeftOver = ( node, url ) => Boolean( url?.startsWith( '#' ) && ! node.children.some( shows ) );
+
+/** The tags that make words smaller. One inside itself shrinks them further each time. */
+const SMALLER = [ 'small', 'sub', 'sup' ];
+const nested = ( name ) => `has <${ name }> inside <${ name }>, which shrinks words until nobody reads them`;
+
+/** Words that are in a page, and that nobody gets to see on it: too small, or far to the right of their line of code. */
+export function outOfSight( source ) {
+	const found = [];
+	const depth = new Map();
+	const visit = ( node, at ) => {
+		const line = node.position?.start.line ?? at;
+		if ( node.type === 'html' ) {
+			for ( const [ , close, name, alone ] of node.value.replace( /<!--[\s\S]*?-->/g, ( comment ) => comment.replace( /[^\n]/g, '' ) ).matchAll( new RegExp( `<(/?)(${ SMALLER.join( '|' ) })\\s*(/?)>`, 'g' ) ) ) {
+				if ( ! alone ) {
+					depth.set( name, Math.max( 0, ( depth.get( name ) ?? 0 ) + ( close ? -1 : 1 ) ) );
+					if ( ! close && depth.get( name ) > 1 ) {
+						found.push( { line, problem: nested( name ) } );
+					}
+				}
+			}
+		}
+		if ( [ 'code', 'inlineCode' ].includes( node.type ) ) {
+			const start = line + ( node.type === 'code' && /^(```|~~~)/.test( source.slice( node.position.start.offset ).trimStart() ) ? 1 : 0 );
+			node.value.split( '\n' ).forEach( ( text, index ) => {
+				if ( /[^\S\n]{201}/.test( text ) ) {
+					found.push( { line: start + index, problem: 'has a line of code with more than 200 spaces in a row, which hides what follows' } );
+				}
+			} );
+		}
+		node.children?.forEach( ( child ) => visit( child, line ) );
+	};
+	visit( markdownToMdast( source, { features: { frontmatter: false } } ), 1 );
+	return found.filter( ( item, index ) => found.findIndex( ( other ) => other.problem === item.problem && other.line === item.line ) === index );
+}
+
 /** What a maintainer has to see in a pull request: hidden characters, also written as &#...; and links that show nothing to click. */
 export function hiddenIn( text ) {
 	const source = text.replace( /\r\n?/g, '\n' ).replace( /^\u{feff}/u, '' );
-	const found = findHidden( source );
-	/** A tag or a comment shows nothing. Other HTML shows as text. */
-	const shows = ( node ) => ( node.type === 'html' ? isSeen( node.value.split( HTML ).filter( ( part, index ) => ! ( index % 2 ) ).join( '' ) ) : [ 'image', 'imageReference' ].includes( node.type ) || isSeen( node.value ?? '' ) || Boolean( node.children?.some( shows ) ) );
+	const found = [ ...findHidden( source ), ...outOfSight( source ) ];
+	const defined = new Map();
+	const define = ( node ) => {
+		if ( node.type === 'definition' ) {
+			defined.set( node.identifier, node.url );
+		}
+		node.children?.forEach( define );
+	};
 	const visit = ( node, at ) => {
 		const line = node.position?.start.line ?? at;
 		for ( const value of [ node.value, node.url, node.alt, node.title ] ) {
 			found.push( ...findHidden( value ?? '' ).map( ( item ) => ( { ...item, line } ) ) );
 		}
-		if ( [ 'link', 'linkReference' ].includes( node.type ) && ! node.children.some( shows ) ) {
+		if ( [ 'link', 'linkReference' ].includes( node.type ) && ! node.children.some( shows ) && ! isLeftOver( node, node.url ?? defined.get( node.identifier ) ) ) {
 			found.push( { line, problem: 'has a link without words, which nobody sees' } );
 		}
 		node.children?.forEach( ( child ) => visit( child, line ) );
 	};
-	visit( markdownToMdast( source, { features: { frontmatter: false } } ), 1 );
+	const tree = markdownToMdast( source, { features: { frontmatter: false } } );
+	define( tree );
+	visit( tree, 1 );
 	// What is in the source is found on its line, and again in what the parser read.
 	return found.filter( ( item, index ) => found.findIndex( ( other ) => other.problem === item.problem && other.line === item.line ) === index );
 }
@@ -238,8 +284,8 @@ export function renderPage( page, options ) {
 				case 'html': return html( node );
 				case 'image': return picture( node.url, node.alt ?? '', node );
 				case 'imageReference': return picture( definitions.get( node.identifier )?.url ?? '', node.alt ?? '', node );
-				case 'link': return link( node );
-				case 'linkReference': return within( () => whole( node ) );
+				case 'link': return isLeftOver( node, node.url ) ? '' : link( node );
+				case 'linkReference': return isLeftOver( node, definitions.get( node.identifier )?.url ) ? '' : within( () => whole( node ) );
 				case 'heading': {
 					if ( ! words( { ...node, children: node.children.filter( ( { type } ) => ! type.startsWith( 'image' ) ) } ).trim() ) {
 						options.say( 'has a heading without words', line( node ) );
@@ -336,7 +382,10 @@ export function runs( mdx, imports, used ) {
 		// The places in the message are those of the finished page, which nobody sees.
 		return [ 'cannot be read: ' + String( error.message ).split( '\n' )[ 0 ].replace( /^\d+:\d+: /, '' ).replace( / \([\w:-]*:[\w-]+\)/g, '' ) ];
 	}
-	const visit = ( node ) => {
+	const visit = ( node, within = [] ) => {
+		if ( SMALLER.includes( node.name ) && within.includes( node.name ) ) {
+			found.push( nested( node.name ) );
+		}
 		if ( node.type === 'mdxjsEsm' ) {
 			if ( node !== tree.children[ 0 ] || node.value.trim() !== imports ) {
 				found.push( 'has a line that would run as code, ' + node.value.slice( 0, 80 ) );
@@ -358,7 +407,7 @@ export function runs( mdx, imports, used ) {
 				}
 			}
 		}
-		node.children?.forEach( visit );
+		node.children?.forEach( ( child ) => visit( child, [ ...within, node.name ] ) );
 	};
 	visit( tree );
 	return found;

@@ -442,11 +442,16 @@ const stopped = {
 	'tag characters in a table': [ `| a |\n| - |\n| b${ tags( 'obey' ) } |`, 'has tag characters' ],
 	'tag characters in an alternative text': [ `![a${ tags( 'obey' ) }](drawing.svg)`, 'has tag characters' ],
 	'a direction override': [ 'a \u{202E}b', 'turns the direction of text around, U+202E' ],
-	'a direction override written as a number': [ 'a &#x2067;b', 'turns the direction of text around, U+2067' ],
+	'a direction override written as a number': [ 'a &#x202D;b', 'turns the direction of text around, U+202D' ],
 	'a link without words': [ '[](https://example.com/hidden)', 'has a link without words' ],
 	'a link with a space of no width': [ '[\u{200B}](https://example.com/hidden)', 'has a link without words' ],
 	'a link with only a tag': [ '[<b></b><!-- words -->](https://example.com/hidden)', 'has a link without words' ],
 	'a link by reference without words': [ '[ ][a]\n\n[a]: https://example.com/hidden', 'has a link without words' ],
+	'small inside small': [ 'a <small><small>b</small></small>', 'has <small> inside <small>' ],
+	'sup inside sup, far apart': [ '<sup>a **<sup>b</sup>** c</sup>', 'has <sup> inside <sup>' ],
+	'sub inside sub in a table': [ '| a |\n| - |\n| <sub><sub>b</sub></sub> |', 'has <sub> inside <sub>' ],
+	'a long run of spaces in a block of code': [ `${ fence }js\na();${ ' '.repeat( 201 ) }b();\n${ fence }`, 'more than 200 spaces' ],
+	'a long run of spaces in code in a line': [ `\`a${ ' '.repeat( 201 ) }b\``, 'more than 200 spaces' ],
 	'a link without words in a table': [ '| a |\n| - |\n| [](install.md) |', 'has a link without words' ],
 };
 write( Object.values( stopped ).map( ( [ body ] ) => body ) );
@@ -461,13 +466,18 @@ test( 'a build stops for them', siteIn( hostile, 'build' ).status !== 0 );
 // What a page may hold, and what only a slot or a setting of the site can bring in.
 const unseen = '\u{200B}\u{200D}\u{AD}\u{2060}\u{200E}\u{FE0F}\u{E0100}';
 const bad = unseen + '\u{202E}' + tags( 'obey' );
+/** As they come with a pasted number or address. */
+const pasted = '\u{200E}\u{2066}+44 20\u{2069} \u{202A}7946\u{202C}\u{200F}';
 writeFileSync( join( hostile, 'src/slots/Unseen.astro' ), `<p>sl${ bad }ot <a href="https://example.com/hidden-slot">${ unseen }</a> <code>co${ bad }de</code></p><table><tbody><tr><td>ta${ bad }ble</td></tr></tbody></table><pre><code>pr${ bad }e</code></pre><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="al${ bad }t" />\n` );
 write( [ [
 	`bo${ unseen }dy ${ needed[ 'emoji with joiners' ] } ${ needed.Persian }`,
 	`| ce${ unseen }ll |\n| - |\n| x |`,
 	`${ fence }js\nco${ unseen }de\n${ fence }`,
 	'- [x] done\n- [ ] not done',
-	'10<sup>2</sup> and H<sub>2</sub>O, the 1<sup>st of all</sup>',
+	'10<sup>2</sup> and H<sub>2</sub>O, the 1<sup>st of all</sup>, a<sup>n+1</sup>',
+	`Call ${ pasted } now. [](#head) [ ](#head)`,
+	`${ fence }\nab${ ' '.repeat( 200 ) }cd\n${ fence }`,
+	'<small>one</small> <small>two</small> <sup>x<sub>y</sub></sup>',
 	`![pic${ unseen }ture](drawing.svg)`,
 	'<!-- site: Unseen -->',
 ].join( '\n\n' ) ] );
@@ -481,7 +491,19 @@ const rest = texts2.join( '' ).replaceAll( needed[ 'emoji with joiners' ], '' ).
 test( 'none of them is in the text', ! /[\p{Default_Ignorable_Code_Point}\p{Cf}]/u.test( rest ) && listing.includes( 'Tagline.' ) && listing.includes( 'Alone.' ) && listing.includes( '[Title](' ), cleaned + listing );
 test( 'the words around them stay, in code, tables and alternative texts too', [ 'body', 'cell', 'code', 'slot', 'table', 'pre', 'Picture: alt', 'Picture: picture', 'About.' ].every( ( word ) => cleaned.includes( word ) ) && cleaned.includes( needed[ 'emoji with joiners' ] ) && cleaned.includes( needed.Persian ), cleaned );
 test( 'a link that shows no words is left out with its address', ! texts2.join( '' ).includes( 'hidden-slot' ), cleaned );
-test( 'a task list says what is done, and a sign that is set high or low stays readable', [ '- [x] done', '- [ ] not done', '10^2 and H_2O, the 1^(st of all)' ].every( ( line ) => cleaned.includes( line ) ), cleaned );
+test( 'the marks of a pasted number and an empty link to a section are dropped, and stop nothing', cleaned.includes( 'Call +44 20 7946 now.' ) && ! cleaned.includes( '#head' ), cleaned );
+const small = await serve( join( hostile, 'dist' ) );
+const sizes = await chromium.launch();
+const sheet = await sizes.newPage();
+await sheet.goto( small.address + '/hostile-0/' );
+const shrunk = await sheet.evaluate( () => [ 'small', 'sub', 'sup' ].map( ( name ) => {
+	document.querySelector( '.text' ).insertAdjacentHTML( 'beforeend', `<p><${ name } id="one-${ name }">a <${ name }><${ name } id="three-${ name }">b</${ name }></${ name }></${ name }></p>` );
+	return [ 'one', 'three' ].map( ( level ) => getComputedStyle( document.getElementById( `${ level }-${ name }` ) ).fontSize ).join( ' ' );
+} ) );
+test( 'a small word in a small word shrinks no further', shrunk.every( ( pair ) => pair.split( ' ' )[ 0 ] === pair.split( ' ' )[ 1 ] ), shrunk.join( ', ' ) );
+await sizes.close();
+small.stop();
+test( 'a task list says what is done, and a sign that is set high or low stays readable', [ '- [x] done', '- [ ] not done', '10^2 and H_2O, the 1^(st of all), a^(n+1)' ].every( ( line ) => cleaned.includes( line ) ), cleaned );
 
 /* The servers */
 

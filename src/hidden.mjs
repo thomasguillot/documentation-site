@@ -53,10 +53,11 @@ export const cleanAddress = ( address ) => address.replace( /(?:%[\da-f]{2})+/gi
 	}
 } );
 
-/** Tag characters, which can spell a whole sentence, and the marks that turn text around. Each with the line it is on. */
+/** Tag characters, which can spell a whole sentence, and the marks that write text backwards. Other marks for the direction come with a
+ * pasted number or address, and are only dropped. Each with the line it is on. */
 export function findHidden( text ) {
 	const without = text.split( FLAGS ).filter( ( part, index ) => ! ( index % 2 ) ).join( '' );
-	return without.split( '\n' ).flatMap( ( line, index ) => [ [ /[\u{E0000}-\u{E007F}]/u, 'tag characters, which are not seen and can spell words' ], [ /[\u{202A}-\u{202E}\u{2066}-\u{2069}]/u, 'a mark that turns the direction of text around' ] ]
+	return without.split( '\n' ).flatMap( ( line, index ) => [ [ /[\u{E0000}-\u{E007F}]/u, 'tag characters, which are not seen and can spell words' ], [ /[\u{202D}\u{202E}]/u, 'a mark that turns the direction of text around' ] ]
 		.flatMap( ( [ signs, what ] ) => {
 			const found = line.match( signs )?.[ 0 ];
 			return found ? [ { line: index + 1, problem: `has ${ what }, U+${ found.codePointAt( 0 ).toString( 16 ).toUpperCase() }` } ] : [];

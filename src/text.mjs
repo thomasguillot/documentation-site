@@ -15,7 +15,8 @@ export const markdownOf = ( href ) => href.replace( /\/?$/, '.md' );
 const writer = unified().use( remarkGfm, { tablePipeAlign: false } ).use( remarkStringify, { bullet: '-', rule: '-', fences: true } );
 /** 10^2 and H_2O: plain text has no other way to set a sign higher or lower. */
 const set = ( sign ) => ( state, node ) => {
-	const isLong = /\s/.test( textOf( node ) );
+	// More than one word or number goes between brackets: a^(n+1) is not a^n+1.
+	const isLong = ! /^[\p{L}\p{N}]*$/u.test( textOf( node ).trim() );
 	return [ { type: 'html', value: isLong ? sign + '(' : sign }, ...state.all( node ), ...( isLong ? [ { type: 'html', value: ')' } ] : [] ) ];
 };
 const reader = unified().use( rehypeRemark, { handlers: { sup: set( '^' ), sub: set( '_' ) } } );

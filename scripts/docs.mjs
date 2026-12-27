@@ -65,14 +65,15 @@ for ( const page of pages ) {
 	}
 	// Without a page for the changelog, the site prints the one in readme.txt.
 	const source = [ 'CHANGELOG.md', 'readme.txt' ].includes( file ) ? '# Changelog\n\nWhat changed in each version.\n\n<!-- site: Changelog -->\n' : readFileSync( path, 'utf8' );
-	hiddenIn( source ).forEach( ( { problem, line } ) => say( problem, line ) );
+	const hidden = hiddenIn( source );
+	hidden.forEach( ( { problem, line } ) => say( problem, line ) );
 	const read = readPage( source );
 	if ( ! read ) {
 		say( 'must start with a title, and then a paragraph on what the page is about', 1 );
 		continue;
 	}
 	site.checkDoc?.( page, source, say );
-	written.push( { page, path, file, say, title: read.title, description: read.description, read } );
+	written.push( { hidden, page, path, file, say, title: read.title, description: read.description, read } );
 }
 
 const demos = new Map( site.demos.filter( ( { blueprint } ) => blueprint ).map( ( { href, blueprint } ) => [ `/${ site.repository.split( '/' ).at( -1 ) }/${ site.branch }/${ blueprint }`, href ] ) );
@@ -82,7 +83,7 @@ const search = [];
 const SECONDS = 20;
 const taken = new Map();
 const drawings = [];
-for ( const { page, path, file, say, title, description, read } of written ) {
+for ( const { hidden, page, path, file, say, title, description, read } of written ) {
 	const here = posix.dirname( page.doc );
 	const target = join( out, page.doc.replace( /^(\.\.\/)+/, '' ).replace( /\.(md|txt)$/, '.mdx' ) );
 	const pictures = [];
@@ -176,7 +177,7 @@ for ( const { page, path, file, say, title, description, read } of written ) {
 		...pictures.map( ( name, index ) => `import picture${ index + 1 } from '${ toImages.startsWith( '.' ) ? toImages : './' + toImages }/${ name }';` ),
 	].join( '\n' );
 	const content = `${ imports }${ imports ? '\n\n' : '' }${ body }`;
-	runs( content, imports, used ).forEach( ( problem ) => say( problem ) );
+	runs( content, imports, used ).filter( ( problem ) => ! hidden.some( ( item ) => item.problem === problem ) ).forEach( ( problem ) => say( problem ) );
 	const front = { title, description, path: page.href.replace( /^\/|\/$/g, '' ), source: file };
 	mkdirSync( dirname( target ), { recursive: true } );
 	writeFileSync( target, `---\n${ Object.entries( front ).map( ( [ key, value ] ) => key + ': ' + JSON.stringify( value ) ).join( '\n' ) }\n---\n\n${ content }` );

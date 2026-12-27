@@ -260,6 +260,7 @@ astro-static-slot, astro-slot { display: contents; }
 
 .docs-source a + a { margin-inline-start: 1rem; }
 
+.text :is(small, sub, sup) :is(small, sub, sup) { bottom: 0; font-size: 1em; top: 0; }
 .text { margin-block-start: 2rem; min-width: 0; }
 .text > * + * { margin-block-start: 1.125rem; }
 .text > :is(p, ul, ol, table) { max-width: 44rem; }
