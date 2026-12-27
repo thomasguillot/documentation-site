@@ -287,11 +287,14 @@ astro-static-slot, astro-slot { display: contents; }
 .foot__name text { fill: currentColor; font-family: var(--wordmark-font); font-size: 100px; font-weight: var(--wordmark-weight); letter-spacing: var(--display-tracking); white-space: pre; }
 .foot__name tspan { letter-spacing: 0; }
 .foot__cols { border-block-start: 1px solid var(--border); display: grid; font-family: var(--font-ui); font-size: var(--small-size); gap: 1rem 2rem; line-height: 1.5; margin-block-start: 1.5rem; padding-block-start: 1.25rem; }
+.foot__text { display: grid; gap: 0.25rem; max-width: 50rem; text-wrap: pretty; }
 .foot__links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; list-style: none; padding: 0; }
 .foot__family { color: var(--muted-foreground); font-family: var(--font-ui); font-size: var(--small-size); margin-block-start: 1.25rem; }
 
 @media (min-width: 700px) {
-	:is(.thirds, .cards, .foot__cols) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	:is(.thirds, .cards) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.foot__cols { column-gap: 4rem; grid-template-columns: minmax(0, 1fr) auto; }
+	.foot__links { justify-content: flex-end; }
 	.starts { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
 	.starts:has(> :nth-child(5)) { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
 	.text td:first-child code { white-space: nowrap; }
