@@ -8,7 +8,8 @@ import { DocsShell } from './DocsShell';
 type Props = { title: string; description: string; headings?: MarkdownHeading[]; source?: string };
 const { title, description, headings = [], source } = Astro.props;
 const pathname = here( Astro.url );
-const markdown = pages.some( ( { href } ) => href === pathname ) && pathname !== '/' ? markdownOf( pathname ) : undefined;
+// The Markdown is made from the built site, so the dev server has none.
+const markdown = ! import.meta.env.DEV && pages.some( ( { href } ) => href === pathname ) && pathname !== '/' ? markdownOf( pathname ) : undefined;
 const toc = headings.filter( ( { depth } ) => depth === 2 || depth === 3 ).map( ( { depth, text, slug } ) => ( { depth, title: text, url: '#' + slug } ) );
 const group = groups.find( ( { pages } ) => pages.some( ( { href } ) => href === pathname ) );
 ---

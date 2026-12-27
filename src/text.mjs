@@ -90,7 +90,15 @@ const firstSentence = ( value ) => value.split( /(?<=[.!?])\s+(?=\p{Lu})/u )[ 0 
 
 /** Writes the files into the built site. Returns their paths, from the top of the site. */
 export async function writeText( site, folder ) {
-	const version = readJson( 'generated/data/product.json', site.product ?? {} ).version;
+	const product = readJson( 'generated/data/product.json', site.product ?? {} );
+	const { version } = product;
+	// The facts of the versions table and the footer, and no promise that the config does not make.
+	const needs = [
+		product.requires && `${ site.name } needs WordPress ${ product.requires } or later and PHP ${ product.php } or later.`,
+		product.requires && product.tested && `Tested up to WordPress ${ product.tested }.`,
+		site.alone,
+		site.license && `License: ${ site.license }.`,
+	].filter( Boolean ).join( ' ' );
 	const groups = site.docs.map( ( { title, pages } ) => ( { title, pages: pages.filter( ( { href } ) => href && href !== '/' && existsSync( new URL( '.' + href + 'index.html', folder ) ) ) } ) );
 	const hrefs = new Set( groups.flatMap( ( { pages } ) => pages.map( ( { href } ) => href ) ) );
 	const files = [];
@@ -127,14 +135,16 @@ export async function writeText( site, folder ) {
 	const index = [
 		heading( 1, site.name ),
 		{ type: 'blockquote', children: [ paragraph( text( site.tagline ) ) ] },
-		paragraph( text( [ version && `These pages describe version ${ version } of ${ site.name }.`, 'Each link below is a page in Markdown. All of them in one file: ' ].filter( Boolean ).join( ' ' ) ), link( site.address + '/llms-full.txt', 'llms-full.txt' ) ),
+		...( version ? [ paragraph( text( `These pages describe version ${ version } of ${ site.name }.` ) ) ] : [] ),
+		...( needs ? [ paragraph( text( needs ) ) ] : [] ),
+		paragraph( text( 'Each link below is a page in Markdown. All of them in one file: ' ), link( site.address + '/llms-full.txt', 'llms-full.txt' ) ),
 		...lists,
 	];
 	writeFileSync( new URL( 'llms.txt', folder ), await markdown( index ) );
 	writeFileSync( new URL( 'llms-full.txt', folder ), full.join( '\n' ) );
 	files.push( '/llms.txt', '/llms-full.txt' );
 	// The web pages are what search engines show. A host takes 100 rules, so a large site gets one rule for its pages.
-	const hidden = files.length > 90 ? [ '/*.md', '/llms.txt', '/llms-full.txt' ] : files;
-	appendFileSync( new URL( '_headers', folder ), hidden.map( ( path ) => `\n${ path }\n  X-Robots-Tag: noindex\n` ).join( '' ) );
+	const rules = files.length > 90 ? [ '/*.md', '/llms.txt', '/llms-full.txt' ] : files;
+	appendFileSync( new URL( '_headers', folder ), rules.map( ( path ) => `\n${ path }\n  Content-Type: text/${ path.endsWith( '.md' ) ? 'markdown' : 'plain' }; charset=utf-8\n  X-Robots-Tag: noindex\n` ).join( '' ) );
 	return files;
 }

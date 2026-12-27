@@ -331,12 +331,20 @@ test( 'text of a page stays text', ! strangers.length && one.includes( 'Still co
 const pagesIn = inIndex.filter( ( node ) => node.type === 'link' && node.url.endsWith( '.md' ) ).length;
 test( 'no page can start another one in the text of all pages', inFull.filter( ( node ) => node.type === 'heading' && node.depth === 1 ).length === pagesIn, full );
 test( 'links lead to the text of a page', one.includes( '(https://lampwick.example/install.md)' ) && one.includes( '(https://lampwick.example/hostile-0.md#real)' ), one );
-test( 'a page names its text', inDist( 'hostile-0/index.html' ).includes( '<link rel="alternate" type="text/markdown" href="/hostile-0.md">' ) && inDist( '_headers' ).includes( '/hostile-0.md\n  X-Robots-Tag: noindex' ) );
+test( 'a page names its text', inDist( 'hostile-0/index.html' ).includes( '<link rel="alternate" type="text/markdown" href="/hostile-0.md">' ) && inDist( '_headers' ).includes( '/hostile-0.md\n  Content-Type: text/markdown; charset=utf-8\n  X-Robots-Tag: noindex' ) );
 test( 'a site in a folder has it in the text too', read( 'llms.txt' ).includes( 'https://me.example/docs/install.md' ) && read( 'install/index.html' ).includes( 'href="/docs/install.md"' ) );
+
+const sold = fresh( 'sold', [ [ "	readers:", "	license: 'MIT License',\n	alone: 'It needs no lamp.',\n	readers:" ], [ "version: '2.1.0', changelog", "version: '2.1.0', requires: '7.0', tested: '7.2', php: '8.3', changelog" ] ] );
+const ninth = siteIn( sold, 'build' );
+const listed = ninth.status ? '' : readFileSync( join( sold, 'dist/llms.txt' ), 'utf8' );
+test( 'llms.txt says what the product needs, and its license', listed.includes( 'describe version 2.1.0 of Lampwick.\n\nLampwick needs WordPress 7.0 or later and PHP 8.3 or later. Tested up to WordPress 7.2. It needs no lamp. License: MIT License.\n' ), listed + said( ninth ) );
+test( 'without those facts it says none', ! /needs|License/.test( readFileSync( join( plain, 'dist/llms.txt' ), 'utf8' ).split( '##' )[ 0 ] ) );
 
 /* The servers */
 
 const { address, stop } = await serve( join( example, 'dist' ) );
+const served = await Promise.all( [ '/llms.txt', '/install.md' ].map( async ( path ) => ( await fetch( address + path ) ).headers ) );
+test( 'the text is served as UTF-8, and kept from search engines', served.every( ( headers ) => headers.get( 'content-type' ).endsWith( 'charset=utf-8' ) && headers.get( 'x-robots-tag' ) === 'noindex' ) );
 const { hostname, port } = new URL( address );
 test( 'an address that cannot be read does not stop the server', ( await fetch( `${ address }/%` ) ).status === 404 && ( await fetch( address + '/' ) ).status === 200 );
 const others = Object.values( networkInterfaces() ).flat().filter( ( { internal, family } ) => ! internal && family === 'IPv4' );
