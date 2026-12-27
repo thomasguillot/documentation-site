@@ -6,6 +6,8 @@ declare module 'virtual:documentation-site' {
 		site: Config & Required< Pick< Config, 'name' | 'address' | 'tagline' | 'port' | 'branch' | 'links' | 'demos' | 'seeAlso' > > & { base: string; family: Member[] };
 		isDraft: boolean;
 		mark: string;
+		markDark: string;
+		favicon: { svg: string; ico: string; touch: string };
 		name: { start: string; last: string; length: number; box: { x: number; y: number; width: number; height: number } };
 		product: Partial< Versions > & { changelog?: { version: string; changes: string[] }[]; [ key: string ]: any };
 		versions: Versions[];

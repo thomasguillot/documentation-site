@@ -2,7 +2,7 @@ import type { Root } from 'fumadocs-core/page-tree';
 import facts from 'virtual:documentation-site';
 
 /** The facts that the scripts of a site wrote, or an empty value. */
-export const { site, isDraft, mark, name, product, versions, choices, duotones, blocks, heights } = facts;
+export const { site, isDraft, mark, markDark, favicon, name, product, versions, choices, duotones, blocks, heights } = facts;
 export const { repository } = site;
 
 /** Where a page is in the site, whatever folder the site is in. */

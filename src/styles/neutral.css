@@ -55,6 +55,10 @@
 	--wordmark-background: transparent;
 	--wordmark-foreground: var(--foreground);
 	--wordmark-inset: 0rem;
+	--mark-size: 2rem;
+	--mark-room: 0rem;
+	--mark-light: block;
+	--mark-dark: none;
 	--foot-name-height: 22rem;
 	--menu-font: var(--font-text);
 	--menu-size: 0.9375rem;

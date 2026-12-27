@@ -2,7 +2,7 @@
 import 'documentation-site/look.css';
 import 'documentation-site/own.css';
 import '../styles/site.css';
-import { choices, contribute, counterpart, duotones, here, linkTo, name, product, related, repository, seeAlso, site, terms } from '../lib/site';
+import { choices, contribute, counterpart, duotones, favicon, here, linkTo, name, product, related, repository, seeAlso, site, terms } from '../lib/site';
 import Duotones from './Duotones.astro';
 import Header from './Header.astro';
 import StyleBar from './StyleBar.astro';
@@ -17,6 +17,20 @@ const fullTitle = isHome ? `${ site.name }: ${ title }` : `${ title.replace( ' '
 const inUnits = ( value: number ) => Math.round( value * 10000 ) / 100;
 const box = [ name.box.x, name.box.y, name.box.width, name.box.height ].map( inUnits ).join( ' ' );
 const target = isDocs ? 'nd-page' : 'main';
+// A style that a visitor tries stays until the tab closes, and the site can lose that style in the meantime.
+const known = JSON.stringify( { style: choices?.styles.map( ( { slug } ) => slug ), palette: choices?.palettes.map( ( { slug } ) => slug ) } ).replaceAll( '<', '' );
+const lookScript = `try {
+	const look = JSON.parse( sessionStorage.getItem( 'look' ) );
+	const known = ${ known };
+	if ( look ) {
+		for ( const [ kind, slug ] of Object.entries( look.data ) ) {
+			if ( known[ kind ]?.includes( slug ) ) {
+				document.documentElement.dataset[ kind ] = slug;
+			}
+		}
+		document.head.append( Object.assign( document.createElement( 'style' ), { textContent: look.css } ) );
+	}
+} catch {}`;
 ---
 
 <!doctype html>
@@ -45,18 +59,11 @@ const target = isDocs ? 'nd-page' : 'main';
 		<meta name="color-scheme" content={ site.scheme } />
 		<link rel="icon" href="/favicon.ico" sizes="32x32" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		{ favicon.touch && <link rel="apple-touch-icon" href="/apple-touch-icon.png" /> }
 		<link rel="sitemap" href="/sitemap-index.xml" />
 		<noscript><style is:inline>[data-open-search], [data-try], [data-interactive] { display: none !important; }</style></noscript>
 		{ choices && (
-			<script is:inline>
-				try {
-					const look = JSON.parse( sessionStorage.getItem( 'look' ) );
-					if ( look ) {
-						Object.assign( document.documentElement.dataset, look.data );
-						document.head.append( Object.assign( document.createElement( 'style' ), { textContent: look.css } ) );
-					}
-				} catch {}
-			</script>
+			<script is:inline set:html={ lookScript } />
 		) }
 	</head>
 	<body>

@@ -12,13 +12,17 @@ import { lookFile, nameOf, ownFile } from './name.mjs';
 import { complete, isDraft, output, readJson, root } from './config.mjs';
 
 const here = ( path ) => fileURLToPath( new URL( path, import.meta.url ) );
+const textOf = ( file ) => ( existsSync( join( root, file ) ) ? readFileSync( join( root, file ), 'utf8' ) : '' );
+const bytesOf = ( file ) => ( existsSync( join( root, file ) ) ? readFileSync( join( root, file ), 'base64' ) : '' );
+/** The pictures beside site.config.mjs. The favicons and the header fall back on mark.svg. */
+const pictures = () => ( { mark: textOf( 'mark.svg' ), markDark: textOf( 'mark-dark.svg' ), favicon: { svg: textOf( 'favicon.svg' ), ico: bytesOf( 'favicon.ico' ), touch: bytesOf( 'apple-touch-icon.png' ) } } );
 const PAGES = { '/404': '404.astro', '/docs': 'docs.astro', '/[...page]': 'page.astro', '/favicon.ico': 'favicon.ico.ts', '/favicon.svg': 'favicon.svg.ts', '/robots.txt': 'robots.txt.ts', '/search.json': 'search.json.ts' };
 
 /** Everything that the components know about the site. */
 const facts = async ( site ) => ( {
 	site,
 	isDraft,
-	mark: existsSync( join( root, 'mark.svg' ) ) ? readFileSync( join( root, 'mark.svg' ), 'utf8' ) : '',
+	...pictures(),
 	name: await nameOf( site ),
 	product: readJson( 'generated/data/product.json', site.product ?? {} ),
 	versions: readJson( 'generated/data/versions.json', [] ),
@@ -44,7 +48,9 @@ const integration = ( site ) => ( {
 			if ( site.base ) {
 				addMiddleware( { entrypoint: new URL( './middleware.mjs', import.meta.url ), order: 'pre' } );
 			}
-			for ( const [ pattern, file ] of Object.entries( { ...PAGES, ...( isDraft && { '/draft/components': 'components.astro' } ) } ) ) {
+			const { mark, markDark, favicon } = pictures();
+			const own = { ...( mark && favicon.svg && { '/mark.svg': 'mark.svg.ts' } ), ...( mark && markDark && { '/mark-dark.svg': 'mark-dark.svg.ts' } ), ...( favicon.touch && { '/apple-touch-icon.png': 'apple-touch-icon.png.ts' } ) };
+			for ( const [ pattern, file ] of Object.entries( { ...PAGES, ...own, ...( isDraft && { '/draft/components': 'components.astro' } ) } ) ) {
 				injectRoute( { pattern, entrypoint: here( './pages/' + file ), prerender: true } );
 			}
 		},

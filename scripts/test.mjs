@@ -106,6 +106,54 @@ writeFileSync( join( lookless, 'look.css' ), ':root {\n	--primry: red;\n}\n' );
 const look = siteIn( lookless, 'build' );
 test( 'a token with a wrong name is noticed', look.status !== 0 && look.stderr.includes( 'look.css sets --primry' ), said( look ) );
 
+/* The mark in the header, and the favicon. */
+
+const drawn = ( color ) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="${ color }" d="M0 0h32v32H0z"/></svg>`;
+const headOf = ( folder ) => readFileSync( join( folder, 'dist/index.html' ), 'utf8' );
+const single = fresh( 'one-mark' );
+writeFileSync( join( single, 'mark.svg' ), drawn( 'red' ) );
+const oneMark = siteIn( single, 'build' );
+test( 'a single mark is in the header and in the tab', oneMark.status === 0 && headOf( single ).includes( '<img src="/favicon.svg" alt="" width="32" height="32">' ) && readFileSync( join( single, 'dist/favicon.svg' ), 'utf8' ) === drawn( 'red' ) && ! /mark-dark|apple-touch-icon/.test( headOf( single ) ) && ! existsSync( join( single, 'dist/mark.svg' ) ), said( oneMark ) );
+const pair = fresh( 'two-marks' );
+const files = { 'mark.svg': drawn( 'red' ), 'mark-dark.svg': drawn( 'blue' ), 'favicon.svg': drawn( 'green' ), 'favicon.ico': 'an icon', 'apple-touch-icon.png': 'a picture' };
+Object.entries( files ).forEach( ( [ file, body ] ) => writeFileSync( join( pair, file ), body ) );
+writeFileSync( join( pair, 'look.css' ), ':root[data-style="dark"] {\n	--mark-light: none;\n	--mark-dark: block;\n}\n:root {\n	--mark-size: 2.5rem;\n	--mark-room: 0.375rem;\n}\n' );
+mkdirSync( join( pair, 'generated/data' ), { recursive: true } );
+const named = ( ...slugs ) => slugs.map( ( slug ) => ( { slug, title: slug } ) );
+writeFileSync( join( pair, 'generated/data/choices.json' ), JSON.stringify( { styles: named( 'light', 'dark' ), palettes: named( 'gray', 'blue' ) } ) );
+const twoMarks = siteIn( pair, 'build' );
+test( 'a mark of its own for the tab, a dark one and a touch icon are served as they are', twoMarks.status === 0 && Object.entries( files ).every( ( [ file, body ] ) => readFileSync( join( pair, 'dist', file ), 'utf8' ) === body ) && headOf( pair ).includes( '<link rel="apple-touch-icon" href="/apple-touch-icon.png">' ), said( twoMarks ) );
+if ( ! twoMarks.status ) {
+	process.chdir( pair );
+	const { serve: serveMarks } = await import( './server.mjs' );
+	const marks = await serveMarks( join( pair, 'dist' ) );
+	const { chromium: marksBrowser } = await import( 'playwright-core' );
+	const window = await marksBrowser.launch();
+	const seen = [];
+	for ( const colorScheme of [ 'light', 'dark' ] ) {
+		const visit = await window.newPage( { colorScheme } );
+		await visit.goto( marks.address + '/' );
+		for ( const style of [ '', 'dark' ] ) {
+			seen.push( await visit.evaluate( ( name ) => {
+				document.documentElement.dataset.style = name;
+				return [ ...document.querySelectorAll( '.wordmark img' ) ].filter( ( image ) => image.offsetWidth === 40 ).map( ( image ) => image.getAttribute( 'src' ) ).join();
+			}, style ) );
+		}
+	}
+	const visit = await window.newPage();
+	await visit.goto( marks.address + '/' );
+	const kept = [];
+	for ( const palette of [ 'blue', 'teal' ] ) {
+		await visit.evaluate( ( name ) => sessionStorage.setItem( 'look', JSON.stringify( { data: { style: 'dark', palette: name }, css: `:root[data-palette="${ name }"] body { background: red !important; }` } ) ), palette );
+		await visit.reload();
+		kept.push( await visit.evaluate( () => [ document.documentElement.dataset.style, document.documentElement.dataset.palette, getComputedStyle( document.body ).backgroundColor === 'rgb(255, 0, 0)' ].join() ) );
+	}
+	test( 'a palette that is gone falls back to the first one, and the style stays', kept.join( ' ' ) === 'dark,blue,true dark,,false', kept.join( ' ' ) );
+	await window.close();
+	marks.stop();
+	test( 'the mark follows the style of the page, whatever the device is set to', seen.join( ' ' ) === '/mark.svg /mark-dark.svg /mark.svg /mark-dark.svg', seen.join( ' ' ) );
+}
+
 /* The footer names the site in full width, and the other sites that the config lists. */
 
 const names = { long: 'The Lampwick Company of Quiet Evenings', short: 'Gl', joined: 'The Lampwick 👩‍👩‍👧', accents: 'Lampe Ste\u{301}', real: 'Simply Quiggly', plain: 'Lampwick' };

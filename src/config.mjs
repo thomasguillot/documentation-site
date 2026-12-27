@@ -21,7 +21,7 @@ import { pathToFileURL } from 'node:url';
  * @property {string} [license] Such as "GPL" or "MIT License", with which the site says that the product is open source, under the ... It says nothing without it.
  * @property {boolean} [free] With true, the site says that the product is free, that there is no paid version, and no account to create.
  * @property {'light' | 'dark'} scheme The side of the design.
- * @property {{ color: string, path: string }} [icon] A shape on a square of 32 by 32. A mark.svg beside this file replaces it, and is in the header too.
+ * @property {{ color: string, path: string }} [icon] A shape on a square of 32 by 32. A mark.svg beside this file replaces it, and is in the header too. The README has more about the mark.
  * @property {string} readers Who the documentation is for, in a sentence. It is the description of the page with all docs.
  * @property {string} [alone] What the product does not need.
  * @property {string} [everything] What is free, in one sentence, when `free` is true.

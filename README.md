@@ -81,6 +81,25 @@ The tokens and their plain values are in [`src/styles/neutral.css`](src/styles/n
 
 A site for a WordPress theme can take its design from the theme, and follow it. `themeDesign` in `documentation-site/wordpress` writes `generated/styles/look.css`, which replaces the plain values.
 
+The mark of the site is `mark.svg` beside `site.config.mjs`. It is in the header and in the browser tab. These files are optional:
+
+| File | What it is for |
+| --- | --- |
+| `mark-dark.svg` | The mark in the header on a dark design |
+| `favicon.svg`, `favicon.ico` | The browser tab, in place of the mark. The SVG can follow the color scheme of the browser |
+| `apple-touch-icon.png` | A home screen, 180 pixels wide |
+
+With `mark-dark.svg`, the rules of a dark style have to say so in `look.css`, because the header follows the design and not the device of the visitor:
+
+```css
+:root[data-style="dark"] {
+	--mark-light: none;
+	--mark-dark: block;
+}
+```
+
+`--mark-size` is the size of the mark, and `--mark-room` the empty room around the drawing, which the header does not count.
+
 `--foot-name-height` is the largest height of the name in the footer, which fills the width until it gets there. `--display-tracking` takes em, rem or px.
 
 Open `/draft/components/` in a draft to see every part of a page at once.

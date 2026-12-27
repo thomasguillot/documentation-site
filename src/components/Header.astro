@@ -1,5 +1,5 @@
 ---
-import { here, linkTo, mark, menu, pages, related, site } from '../lib/site';
+import { favicon, here, linkTo, mark, markDark, menu, pages, related, site } from '../lib/site';
 
 const pathname = here( Astro.url );
 const isListed = menu.some( ( { href } ) => href === pathname );
@@ -8,7 +8,7 @@ const isDoc = pages.some( ( { href } ) => href === pathname );
 
 <header class="head">
 	<div class="wrap head__in">
-		<a class:list={ [ 'wordmark', mark && 'wordmark--marked' ] } href="/" aria-current={ pathname === '/' ? 'page' : undefined }>{ mark && <img src="/favicon.svg" alt="" width="32" height="32" /> }<b>{ site.name }</b>{ site.kind && <Fragment>{ ' ' }<span>{ site.kind }</span></Fragment> }</a>
+		<a class:list={ [ 'wordmark', mark && 'wordmark--marked' ] } href="/" aria-current={ pathname === '/' ? 'page' : undefined }>{ mark && <img class={ markDark ? 'mark-light' : undefined } src={ favicon.svg ? '/mark.svg' : '/favicon.svg' } alt="" width="32" height="32" /> }{ mark && markDark && <img class="mark-dark" src="/mark-dark.svg" alt="" width="32" height="32" /> }<b>{ site.name }</b>{ site.kind && <Fragment>{ ' ' }<span>{ site.kind }</span></Fragment> }</a>
 		<nav class="menu" aria-label="Main">
 			{ menu.map( ( { text, href } ) => <a href={ href } aria-current={ href === pathname ? 'page' : href === '/docs/' && isDoc && ! isListed ? 'true' : undefined }>{ text }</a> ) }
 			{ site.related?.menu && related && <a href={ linkTo( related.slug ) }>{ related.name }</a> }
