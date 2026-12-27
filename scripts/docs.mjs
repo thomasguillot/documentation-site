@@ -1,8 +1,8 @@
 // Turns the Markdown in the docs/ folder of the product into pages, and into what the search reads. The prose stays in the product.
+import { execFile } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, posix, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import sharp from 'sharp';
 import { structure } from 'fumadocs-core/mdx-plugins/remark-structure';
 import { loadSite, readJson, root } from '../src/config.mjs';
 import { folderOf, needFiles, replacement, stamp } from '../src/files.mjs';
@@ -77,6 +77,8 @@ for ( const page of pages ) {
 const demos = new Map( site.demos.filter( ( { blueprint } ) => blueprint ).map( ( { href, blueprint } ) => [ `/${ site.repository.split( '/' ).at( -1 ) }/${ site.branch }/${ blueprint }`, href ] ) );
 const about = new Map( written.map( ( { page, description } ) => [ page.href, description ] ) );
 const search = [];
+/** For one drawing. */
+const SECONDS = 20;
 const taken = new Map();
 const drawings = [];
 for ( const { page, path, file, say, title, description, read } of written ) {
@@ -118,7 +120,7 @@ for ( const { page, path, file, say, title, description, read } of written ) {
 			taken.set( copy, from );
 			mkdirSync( join( out, 'images' ), { recursive: true } );
 			if ( isDrawing ) {
-				drawings.push( sharp( readFileSync( from ), { density: 144 } ).png().toFile( join( out, 'images', copy ) ).catch( () => once( 'has a drawing that cannot be read, ' + address, line ) ) );
+				drawings.push( new Promise( ( done ) => execFile( process.execPath, [ fileURLToPath( new URL( './drawing.mjs', import.meta.url ) ), from, join( out, 'images', copy ) ], { timeout: SECONDS * 1000, killSignal: 'SIGKILL' }, ( error ) => done( error && once( error.killed ? `has a drawing that takes longer than ${ SECONDS } seconds to convert, ${ address }` : 'has a drawing that cannot be read, ' + address, line ) ) ) ) );
 			} else {
 				copyFileSync( from, join( out, 'images', copy ) );
 			}

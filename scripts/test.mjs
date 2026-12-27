@@ -150,6 +150,8 @@ const refused = {
 	'a hidden address that runs, in a slot': [ '<!-- site: Note href="&#106;avascript:alert(1)" -->', 'gives Note an address' ],
 	'an example that is not there': [ '<!-- site: Frame block="a" -->', 'asks for an example that this site does not have' ],
 	'a file that only has the name of a picture': [ '![a](fake.png)', 'has a picture that is no PNG' ],
+	'a drawing that takes for ever': [ '![a](slow.svg)', 'has a drawing that takes longer than' ],
+	'a drawing that is none': [ '![a](broken.svg)', 'has a drawing that cannot be read' ],
 	'a heading without words': [ '## ![a](drawing.svg)', 'has a heading without words' ],
 	'an unknown slot': [ '<!-- site: Script src="a" -->', 'asks for an unknown slot' ],
 	'a link that runs': [ '[a](javascript:alert)', 'has a link of a kind' ],
@@ -161,6 +163,10 @@ mkdirSync( join( hostile, 'src/slots' ), { recursive: true } );
 writeFileSync( join( hostile, 'src/slots/Note.astro' ), '<a href={ Astro.props.href }>a</a>\n' );
 writeFileSync( join( hostile, 'docs/fake.png' ), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>' );
 // Three ways to hide a script from a search for its tag.
+// Every group shows the one before it ten times, behind a blur.
+const groups = Array.from( { length: 9 }, ( item, index ) => `<g id="g${ index + 1 }" filter="url(#f)">${ `<use href="#g${ index }"/>`.repeat( 10 ) }</g>` ).join( '' );
+writeFileSync( join( hostile, 'docs/slow.svg' ), `<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="2000"><defs><filter id="f"><feGaussianBlur stdDeviation="40"/></filter><g id="g0"><rect width="2000" height="2000"/></g>${ groups }</defs><use href="#g9"/></svg>` );
+writeFileSync( join( hostile, 'docs/broken.svg' ), '<svg xmlns="http://www.w3.org/2000/svg"><rect' );
 const drawings = [
 	'<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg" width="1000" height="500"><rect width="1000" height="500" fill="red"/><s:script>alert(1)</s:script></svg>',
 	'<svg xmlns="http://www.w3.org/2000/svg" xmlns:h="http://www.w3.org/1999/xhtml" width="1000" height="500"><rect width="1000" height="500"/><h:script>alert(1)</h:script></svg>',
