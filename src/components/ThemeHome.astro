@@ -21,7 +21,7 @@ const stylesPage = pages.find( ( { href } ) => href === '/styles/light-and-dark/
 ---
 
 <Base title={ page } description={ description }>
-	<Lead title={ title }>
+	<Lead title={ title } headlineFirst>
 		<Parts slot="stage" layout={ layout } alt={ alt } />
 		<p class="lead__standfirst"><slot /></p>
 		<Buttons />

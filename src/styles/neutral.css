@@ -105,7 +105,15 @@
 	--button-hover-foreground: var(--primary-foreground);
 	--button-hover-line: 1px solid transparent;
 	--button-hover-shadow: none;
+	--button-pressed-background: var(--button-hover-background);
 	--button-pressed-shadow: none;
+	--button-press-scale: 0.97;
+	--button-press-move: 0px;
+	--button-motion: background-color var(--motion-hover) ease, border-color var(--motion-hover) ease, color var(--motion-hover) ease, scale var(--motion-press) var(--motion-ease-out);
+	--button-press-motion: var(--button-motion);
+	--button-quiet-hover-background: var(--accent);
+	--button-quiet-pressed-background: var(--button-quiet-hover-background);
+	--button-quiet-pressed-shadow: var(--button-pressed-shadow);
 	--button-quiet-background: transparent;
 	--button-quiet-foreground: var(--foreground);
 	--button-quiet-line: 1px solid var(--border);
