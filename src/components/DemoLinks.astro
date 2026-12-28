@@ -1,5 +1,6 @@
 ---
-import { playground, site, tryIt } from '../lib/site';
+import { site } from '../lib/site';
+import PlaygroundLink from './PlaygroundLink.astro';
 
 const { demos } = site;
 ---
@@ -11,12 +12,12 @@ const { demos } = site;
 				{ demos.map( ( { name, blueprint }, index ) => (
 					<li>
 						<b>{ name }</b>
-						<a class:list={ [ 'button button--small', index > 0 && 'button--quiet' ] } href={ playground( blueprint ) } aria-label={ `${ tryIt }: ${ name }` }>{ tryIt }</a>
+						<PlaygroundLink class={ 'button button--small' + ( index > 0 ? ' button--quiet' : '' ) } blueprint={ blueprint } name={ name } />
 					</li>
 				) ) }
 			</ul>
 		) : (
-			<p class="buttons"><a class="button button--small" href={ playground( demos[ 0 ].blueprint ) }>{ tryIt }</a></p>
+			<p class="buttons"><PlaygroundLink class="button button--small" blueprint={ demos[ 0 ].blueprint } /></p>
 		) }
 	</div>
 ) }

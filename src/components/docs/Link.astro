@@ -1,0 +1,7 @@
+---
+import PlaygroundLink from '../PlaygroundLink.astro';
+
+const { href, ...rest } = Astro.props;
+---
+
+{ href?.startsWith( 'https://playground.wordpress.net/' ) ? <PlaygroundLink href={ href }><slot /></PlaygroundLink> : <a href={ href } { ...rest }><slot /></a> }

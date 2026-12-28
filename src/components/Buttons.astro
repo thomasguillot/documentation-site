@@ -1,5 +1,6 @@
 ---
-import { playground, repository, site, terms, tryIt } from '../lib/site';
+import { repository, site, terms } from '../lib/site';
+import PlaygroundLink from './PlaygroundLink.astro';
 
 const download = repository + '/releases/latest' + ( site.out ? `/download/${ site.slug }.zip` : '' );
 // A site with more demos than one shows them itself.
@@ -9,5 +10,5 @@ const { blueprint = site.demos.length === 1 ? site.demos[ 0 ].blueprint : undefi
 { terms && <p class="lead__standfirst lead__terms">{ terms }.</p> }
 <p class="buttons">
 	<a class="button" href={ download }>Download { site.name }</a>
-	{ blueprint && <a class="button button--quiet" href={ playground( blueprint ) }>{ tryIt }</a> }
+	{ blueprint && <PlaygroundLink class="button button--quiet" blueprint={ blueprint } /> }
 </p>

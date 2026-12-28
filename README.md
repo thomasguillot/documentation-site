@@ -142,7 +142,7 @@ A WordPress product can offer its demo as a WordPress of the visitor's own, with
 demos: [ { blueprint: 'blueprint.json' } ],
 ```
 
-It is the button "Try it in WordPress Playground", beside the download, and above the docs.
+It is the button "Try it in WordPress Playground", beside the download, and above the docs. It opens in a new tab, as does every link to Playground in a page.
 
 With several, such as for three magazines, give each a `name`. The docs list them by name, and the home page shows them itself: `playground` and `tryIt` in `documentation-site/site` are what it needs. A page that offers one demo only can name it on the button, as `<Buttons blueprint="blueprint.json" />`.
 

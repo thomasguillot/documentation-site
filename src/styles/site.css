@@ -106,6 +106,8 @@ astro-static-slot, astro-slot { display: contents; }
 @media (hover: hover) and (pointer: fine) {
 	.style-bar .button:hover { background: var(--background); color: var(--foreground); }
 }
+.arrow { display: inline-block; height: 1.15em; margin-inline-start: 0.2em; vertical-align: -0.2em; width: 1.15em; }
+.button .arrow { margin-inline: 0.3em -0.2em; }
 .buttons { align-items: center; display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; }
 
 .lead { background: linear-gradient(var(--band) 0 0) 0 0 / 100% clamp(9rem, 24vw, 19rem) no-repeat; isolation: isolate; padding-block-start: var(--edge); position: relative; }
