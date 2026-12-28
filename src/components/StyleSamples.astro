@@ -13,7 +13,7 @@ const dots = [ 'primary', 'foreground', 'muted' ];
 				<div class="sample__card"><span></span><span></span><em class="button button--small">Button</em></div>
 			</div>
 			<p>{ title }</p>
-			<button type="button" class="button button--small button--quiet" data-kind="style" data-try={ slug } aria-pressed={ index === 0 ? 'true' : 'false' } aria-label={ 'Try it here: ' + title }>Try it here</button>
+			<button type="button" class="button button--small button--quiet" data-kind="style" data-try={ slug } aria-pressed={ index === 0 ? 'true' : 'false' }><span class="when-off">Try it here</span><span class="when-on">Selected</span><span class="sr-only">: { title }</span></button>
 		</li>
 	) ) }
 </ul>

@@ -50,6 +50,14 @@ const used = [ ...new Set( [ ...readFileSync( new URL( '../src/styles/site.css',
 const own = readFileSync( new URL( '../src/styles/site.css', import.meta.url ), 'utf8' );
 const lost = used.filter( ( name ) => ! ( name in neutral ) && ! own.includes( `--${ name }:` ) && ! [ 'callout-color', 'width', 'lead-color' ].includes( name ) );
 test( 'every token of the stylesheet has a neutral value', ! lost.length, lost.join( ', ' ) );
+const { needed: fromTheme } = await import( '../src/wordpress.mjs' );
+let asked = '';
+try {
+	fromTheme( neutral, [] );
+} catch ( error ) {
+	asked = error.message;
+}
+test( 'the neutral values ask a theme for nothing', ! asked, asked );
 test( 'no file is left behind', ! execFileSync( 'git', [ 'status', '--short', example ], { encoding: 'utf8' } ).includes( '??' ) );
 
 /* New sites, in a folder that Git ignores. */
@@ -242,6 +250,12 @@ for ( const [ key, css, files, expected ] of [
 	const answer = siteIn( folder, 'build' );
 	test( key + ' gets a clear message', answer.status !== 0 && expected.test( said( answer ) ) && ! /\n\s+at /.test( said( answer ) ), said( answer ) );
 }
+
+const outdated = fresh( 'outdated-look' );
+mkdirSync( join( outdated, 'generated/styles' ), { recursive: true } );
+writeFileSync( join( outdated, 'generated/styles/look.css' ), readFileSync( new URL( '../src/styles/neutral.css', import.meta.url ), 'utf8' ).replace( /^\t--button-motion:.*\n/m, '' ) );
+const outdatedBuild = siteIn( outdated, 'build' );
+test( 'a design from before a new value stops the build and says what to do', outdatedBuild.status !== 0 && /look\.css has no --button-motion\. Write it again/.test( said( outdatedBuild ) ), said( outdatedBuild ) );
 
 /* Demos in WordPress Playground, and the addresses of static demos from before. */
 
