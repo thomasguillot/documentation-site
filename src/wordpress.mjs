@@ -138,7 +138,7 @@ export function needed( tokens, vars, parts = '' ) {
 	const used = new Set();
 	const visit = ( value ) => {
 		for ( const name of names( value ) ) {
-			if ( own.has( name ) || used.has( name ) || name === '--callout-color' ) {
+			if ( own.has( name ) || used.has( name ) || name === '--callout-color' || name.startsWith( '--motion-' ) ) {
 				continue;
 			}
 			if ( ! known.has( name ) ) {

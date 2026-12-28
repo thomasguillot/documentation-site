@@ -10,6 +10,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { lookFile, nameOf, ownFile } from './name.mjs';
 import { complete, isDraft, output, readJson, root } from './config.mjs';
+import { neutral } from './look.mjs';
 import { writeText } from './text.mjs';
 
 const here = ( path ) => fileURLToPath( new URL( path, import.meta.url ) );
@@ -75,6 +76,11 @@ const integration = ( site ) => ( {
 /** @param {import('./config.mjs').Config} config */
 export function website( config ) {
 	const site = complete( config );
+	const look = readFileSync( lookFile(), 'utf8' );
+	const missing = Object.keys( neutral ).filter( ( name ) => ! look.includes( `\t--${ name }:` ) );
+	if ( missing.length ) {
+		throw new Error( `The design in generated/styles/look.css has no ${ missing.map( ( name ) => '--' + name ).join( ', ' ) }. Write it again, for example with npm run generate.` );
+	}
 	return {
 		site: new URL( site.address ).origin,
 		base: site.base || '/',
