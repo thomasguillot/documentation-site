@@ -1,6 +1,6 @@
 {
 	"name": "documentation-site",
-	"version": "1.0.0",
+	"version": "2.0.0",
 	"description": "Documentation websites for WordPress products, and for anything else that has docs in Markdown.",
 	"type": "module",
 	"license": "GPL-2.0-or-later",
