@@ -142,7 +142,7 @@ A WordPress product can offer its demo as a WordPress of the visitor's own, with
 demos: [ { blueprint: 'blueprint.json' } ],
 ```
 
-It is the button "Try it in WordPress", beside the download, and above the docs. A line below says what happens: a WordPress opens with the demo content, after about half a minute, and it runs only in their browser.
+It is the button "Try it in WordPress", beside the download, and above the docs. A line below says what happens: it opens WordPress Playground, which is another website, with a WordPress of the visitor's own, after about half a minute. Set `demoContent: true` when your blueprint adds content, and the line says so.
 
 With several, such as for three magazines, give each a `name`. The docs list them by name, and the home page shows them itself: `playground`, `tryIt` and `tryNote` in `documentation-site/site` are what it needs. A page that offers one demo only can name it on the button, as `<Buttons blueprint="blueprint.json" />`.
 
@@ -151,6 +151,8 @@ A site that had static copies in `generated/demo/` can delete them. Take `demos`
 ```js
 moved: { '/demo': '/', '/demo/*': '/' },
 ```
+
+Take version 2.0.0 with `npm install documentation-site@github:thomasguillot/documentation-site#2.0.0`, not with `npm run update`: that builds with the old package first, which stops on a config without static demos.
 
 ## Text for programs
 

@@ -117,7 +117,7 @@ astro-static-slot, astro-slot { display: contents; }
 .demo-links .demo-links__list { display: grid; gap: 0.75rem; list-style: none; margin-block-start: 1rem; padding: 0; }
 .text .demo-links__list > li { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
 .demo-links b { min-width: 9rem; }
-.demo-links .buttons { margin-block-start: 1rem; }
+.demo-links .try-note { margin-block-start: 1rem; }
 .lead__text .try-note { margin-block-start: -0.75rem; }
 .label { background: var(--label-background); border: var(--label-line); border-radius: var(--radius-label); box-shadow: var(--label-shadow); color: var(--label-foreground); font-family: var(--label-font); font-size: var(--label-size); font-weight: var(--label-weight); letter-spacing: var(--label-tracking); line-height: 1.1; padding: var(--label-padding); text-transform: var(--label-case); width: fit-content; }
 

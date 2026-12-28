@@ -51,7 +51,7 @@ export const contribute = pages.find( ( page ) => page.doc === 'CONTRIBUTING.md'
 
 /** What the button of a demo says, and what happens when somebody presses it. */
 export const tryIt = 'Try it in WordPress';
-export const tryNote = 'Opens a WordPress of your own with the demo content. It takes about half a minute to start, and runs only in your browser.';
+export const tryNote = `Opens WordPress Playground, another website, with a WordPress of your own${ site.demoContent ? ' and the demo content' : '' }. It takes about half a minute to start.`;
 
 /** The demo of a product in the visitor's browser, with WordPress Playground. */
 export const playground = ( blueprint: string ) => `https://playground.wordpress.net/?blueprint-url=${ repository.replace( 'https://github.com/', 'https://raw.githubusercontent.com/' ) }/${ site.branch }/${ blueprint }`;

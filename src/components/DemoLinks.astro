@@ -6,7 +6,6 @@ const { demos } = site;
 
 { demos.length > 0 && (
 	<div class="demo-links">
-		<p>{ tryNote }</p>
 		{ demos.length > 1 ? (
 			<ul class="demo-links__list" role="list">
 				{ demos.map( ( { name, blueprint }, index ) => (
@@ -19,5 +18,6 @@ const { demos } = site;
 		) : (
 			<p class="buttons"><a class="button button--small" href={ playground( demos[ 0 ].blueprint ) }>{ tryIt }</a></p>
 		) }
+		<p class="try-note">{ tryNote }</p>
 	</div>
 ) }
