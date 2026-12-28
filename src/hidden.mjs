@@ -28,7 +28,7 @@ function isNeeded( mark, before, after ) {
 	if ( /[\u{180B}-\u{180D}\u{180F}]/u.test( mark ) ) {
 		return /\p{Script=Mongolian}$/u.test( before );
 	}
-	if ( mark === '\u{200D}' && /[\p{Extended_Pictographic}\p{Emoji_Modifier}]\u{FE0F}?$/u.test( before ) ) {
+	if ( mark === '\u{200D}' && /(?:\p{Extended_Pictographic}|\p{Emoji_Modifier})\u{FE0F}?$/u.test( before ) ) {
 		return /^\p{Extended_Pictographic}/u.test( after );
 	}
 	if ( mark === '\u{200C}' || mark === '\u{200D}' ) {
