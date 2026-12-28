@@ -1,16 +1,14 @@
 ---
-import { isListed, playground, repository, site, terms, tryIt, tryNote } from '../lib/site';
+import { playground, repository, site, terms, tryIt, tryNote } from '../lib/site';
 
 const download = repository + '/releases/latest' + ( site.out ? `/download/${ site.slug }.zip` : '' );
-const { blueprint } = Astro.props;
-// Demos that are listed by name are for the page to show, such as with a picture each.
-const demos: typeof site.demos = blueprint ? [ { blueprint } ] : isListed( site.demos ) ? [] : site.demos;
-const [ first, ...more ] = demos;
+// A site with more demos than one shows them itself.
+const { blueprint = site.demos.length === 1 ? site.demos[ 0 ].blueprint : undefined } = Astro.props;
 ---
 
 { terms && <p class="lead__standfirst lead__terms">{ terms }.</p> }
 <p class="buttons">
 	<a class="button" href={ download }>Download { site.name }</a>
-	{ first && <a class="button button--quiet" href={ playground( first.blueprint ) }>{ tryIt }</a> }
+	{ blueprint && <a class="button button--quiet" href={ playground( blueprint ) }>{ tryIt }</a> }
 </p>
-{ first && <p class="note try-note">{ tryNote }{ more.map( ( demo ) => <> <a href={ playground( demo.blueprint ) }>{ demo.text }</a></> ) }</p> }
+{ blueprint && <p class="note try-note">{ tryNote }</p> }

@@ -139,15 +139,12 @@ The ones that open a browser need it once: `npx playwright-core install chromium
 A WordPress product can offer its demo as a WordPress of the visitor's own, with [WordPress Playground](https://wordpress.org/playground/). Put a blueprint in the repository of the product, on its main `branch`, and name it in `site.config.mjs`:
 
 ```js
-demos: [
-	{ blueprint: 'blueprint.json' },
-	{ blueprint: 'blueprint-shop.json', text: 'Try it with a shop' },
-],
+demos: [ { blueprint: 'blueprint.json' } ],
 ```
 
-The first one is the button "Try it in WordPress", beside the download, and above the docs. Each other one is a quieter link with its `text`. A line below says what happens: a WordPress opens with the demo content, after about half a minute, and it runs only in their browser.
+It is the button "Try it in WordPress", beside the download, and above the docs. A line below says what happens: a WordPress opens with the demo content, after about half a minute, and it runs only in their browser.
 
-With a `name` on every one of several, such as for three magazines, the docs list them by name, and the home page shows them itself: `playground`, `tryIt` and `tryNote` in `documentation-site/site` are what it needs. A page that offers one demo only can name it on the button, as `<Buttons blueprint="blueprint.json" />`.
+With several, such as for three magazines, give each a `name`. The docs list them by name, and the home page shows them itself: `playground`, `tryIt` and `tryNote` in `documentation-site/site` are what it needs. A page that offers one demo only can name it on the button, as `<Buttons blueprint="blueprint.json" />`.
 
 A site that had static copies in `generated/demo/` can delete them. Take `demos` out of the scripts in `package.json`, and send the old addresses somewhere:
 

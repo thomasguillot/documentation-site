@@ -1,5 +1,5 @@
 ---
-import { isListed, playground, site, tryIt, tryNote } from '../lib/site';
+import { playground, site, tryIt, tryNote } from '../lib/site';
 
 const { demos } = site;
 ---
@@ -7,7 +7,7 @@ const { demos } = site;
 { demos.length > 0 && (
 	<div class="demo-links">
 		<p>{ tryNote }</p>
-		{ isListed( demos ) ? (
+		{ demos.length > 1 ? (
 			<ul class="demo-links__list" role="list">
 				{ demos.map( ( { name, blueprint }, index ) => (
 					<li>
@@ -17,9 +17,7 @@ const { demos } = site;
 				) ) }
 			</ul>
 		) : (
-			<p class="buttons">
-				{ demos.map( ( { text, blueprint }, index ) => <a class:list={ [ 'button button--small', index > 0 && 'button--quiet' ] } href={ playground( blueprint ) }>{ index ? text : tryIt }</a> ) }
-			</p>
+			<p class="buttons"><a class="button button--small" href={ playground( demos[ 0 ].blueprint ) }>{ tryIt }</a></p>
 		) }
 	</div>
 ) }

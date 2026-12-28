@@ -245,15 +245,20 @@ for ( const [ key, css, files, expected ] of [
 
 /* Demos in WordPress Playground, and the addresses of static demos from before. */
 
-const offering = fresh( 'demos', [ [ "	readers:", "	demos: [ { blueprint: 'blueprint.json' }, { blueprint: 'shop.json', text: 'Try it with a shop' } ],\n	moved: { '/demo': '/', '/demo/*': '/' },\n	readers:" ] ] );
-const offered = siteIn( offering, 'build' );
-const offeredFile = ( file ) => ( offered.status ? '' : readFileSync( join( offering, 'dist', file ), 'utf8' ) );
 const toPlayground = 'https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/example/lampwick/main/';
-test( 'a demo has one button, and each other one a link', [ 'docs/index.html', 'install/index.html' ].every( ( file ) => [ 'blueprint.json', 'shop.json' ].every( ( blueprint ) => offeredFile( file ).split( toPlayground + blueprint ).length === 2 ) ) && offeredFile( 'docs/index.html' ).includes( '>Try it in WordPress</a>' ) && offeredFile( 'docs/index.html' ).includes( '>Try it with a shop</a>' ), said( offered ) );
-test( 'the old addresses of static demos redirect to the home page', ! offered.status && offeredFile( '_redirects' ) === '/demo / 301\n/demo/* / 301\n', said( offered ) );
+const offer = ( name, demos ) => {
+	const folder = fresh( name, [ [ "	readers:", `	demos: ${ demos },\n	moved: { '/demo': '/', '/demo/*': '/' },\n	readers:` ] ] );
+	const answer = siteIn( folder, 'build' );
+	return { answer, read: ( file ) => ( answer.status ? '' : readFileSync( join( folder, 'dist', file ), 'utf8' ) ) };
+};
+const onlyDemo = offer( 'demo-one', "[ { blueprint: 'blueprint.json' } ]" );
+test( 'one demo has one button', [ 'docs/index.html', 'install/index.html' ].every( ( file ) => onlyDemo.read( file ).split( toPlayground + 'blueprint.json' ).length === 2 && onlyDemo.read( file ).includes( '>Try it in WordPress</a>' ) ), said( onlyDemo.answer ) );
+test( 'the old addresses of static demos redirect to the home page', onlyDemo.read( '_redirects' ) === '/demo / 301\n/demo/* / 301\n', said( onlyDemo.answer ) );
+const several = offer( 'demo-several', "[ { name: 'Home', blueprint: 'home.json' }, { name: 'Away', blueprint: 'away.json' } ]" );
+test( 'several demos are listed by name', [ 'Home', 'Away' ].every( ( name ) => several.read( 'docs/index.html' ).includes( `aria-label="Try it in WordPress: ${ name }"` ) && several.read( 'docs/index.html' ).includes( toPlayground + name.toLowerCase() + '.json' ) ), said( several.answer ) );
 for ( const [ index, [ name, demos, expected ] ] of [
 	[ 'a static demo from before', "[ { href: '/demo/' } ]", /The demo \/demo\/ in "demos" has no "blueprint"/ ],
-	[ 'a second demo without words', "[ { blueprint: 'a.json' }, { blueprint: 'b.json' } ]", /b\.json in "demos" needs a "text"/ ],
+	[ 'one of several demos without a name', "[ { name: 'A', blueprint: 'a.json' }, { blueprint: 'b.json' } ]", /b\.json in "demos" needs a "name"/ ],
 ].entries() ) {
 	const answer = siteIn( fresh( 'demos-' + index, [ [ "	readers:", `	demos: ${ demos },\n	readers:` ] ] ), 'build' );
 	test( name + ' gets a clear message', answer.status !== 0 && expected.test( said( answer ) ) && ! /\n\s+at /.test( said( answer ) ), said( answer ) );
