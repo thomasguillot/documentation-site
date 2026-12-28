@@ -1,5 +1,5 @@
 ---
-import { playground, repository, site, terms, tryIt, tryNote } from '../lib/site';
+import { playground, repository, site, terms, tryIt } from '../lib/site';
 
 const download = repository + '/releases/latest' + ( site.out ? `/download/${ site.slug }.zip` : '' );
 // A site with more demos than one shows them itself.
@@ -11,4 +11,3 @@ const { blueprint = site.demos.length === 1 ? site.demos[ 0 ].blueprint : undefi
 	<a class="button" href={ download }>Download { site.name }</a>
 	{ blueprint && <a class="button button--quiet" href={ playground( blueprint ) }>{ tryIt }</a> }
 </p>
-{ blueprint && <p class="note try-note">{ tryNote }</p> }

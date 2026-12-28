@@ -252,10 +252,10 @@ const offer = ( name, demos ) => {
 	return { answer, read: ( file ) => ( answer.status ? '' : readFileSync( join( folder, 'dist', file ), 'utf8' ) ) };
 };
 const onlyDemo = offer( 'demo-one', "[ { blueprint: 'blueprint.json' } ]" );
-test( 'one demo has one button', [ 'docs/index.html', 'install/index.html' ].every( ( file ) => onlyDemo.read( file ).split( toPlayground + 'blueprint.json' ).length === 2 && onlyDemo.read( file ).includes( '>Try it in WordPress</a>' ) ), said( onlyDemo.answer ) );
+test( 'one demo has one button', [ 'docs/index.html', 'install/index.html' ].every( ( file ) => onlyDemo.read( file ).split( toPlayground + 'blueprint.json' ).length === 2 && onlyDemo.read( file ).includes( '>Try it in WordPress Playground</a>' ) ), said( onlyDemo.answer ) );
 test( 'the old addresses of static demos redirect to the home page', onlyDemo.read( '_redirects' ) === '/demo / 301\n/demo/* / 301\n', said( onlyDemo.answer ) );
 const several = offer( 'demo-several', "[ { name: 'Home', blueprint: 'home.json' }, { name: 'Away', blueprint: 'away.json' } ]" );
-test( 'several demos are listed by name', [ 'Home', 'Away' ].every( ( name ) => several.read( 'docs/index.html' ).includes( `aria-label="Try it in WordPress: ${ name }"` ) && several.read( 'docs/index.html' ).includes( toPlayground + name.toLowerCase() + '.json' ) ), said( several.answer ) );
+test( 'several demos are listed by name', [ 'Home', 'Away' ].every( ( name ) => several.read( 'docs/index.html' ).includes( `aria-label="Try it in WordPress Playground: ${ name }"` ) && several.read( 'docs/index.html' ).includes( toPlayground + name.toLowerCase() + '.json' ) ), said( several.answer ) );
 for ( const [ index, [ name, demos, expected ] ] of [
 	[ 'a static demo from before', "[ { href: '/demo/' } ]", /The demo \/demo\/ in "demos" has no "blueprint"/ ],
 	[ 'an old entry that has a blueprint too', "[ { href: '/demo/', blueprint: 'a.json' } ]", /The demo \/demo\/ in "demos" has an "href".*"moved"/ ],
@@ -266,8 +266,7 @@ for ( const [ index, [ name, demos, expected ] ] of [
 }
 
 const none = siteIn( fresh( 'demo-none' ), 'build' );
-test( 'a site without demos has Buttons with the download only', none.status === 0 && ! htmlIn( join( place, 'demo-none' ) ).some( ( html ) => html.includes( 'playground.wordpress.net' ) || html.includes( 'try-note' ) ) && readFileSync( join( place, 'demo-none/dist/index.html' ), 'utf8' ).includes( 'class="buttons"' ), said( none ) );
-test( 'the line about a demo says where it goes, and names content only when the site has it', onlyDemo.read( 'index.html' ).includes( 'Opens WordPress Playground, another website, with a WordPress of your own.' ) && offer( 'demo-content', "[ { blueprint: 'blueprint.json' } ],\n	demoContent: true" ).read( 'index.html' ).includes( 'of your own and the demo content.' ), said( onlyDemo.answer ) );
+test( 'a site without demos has Buttons with the download only', none.status === 0 && ! htmlIn( join( place, 'demo-none' ) ).some( ( html ) => html.includes( 'playground.wordpress.net' ) ) && readFileSync( join( place, 'demo-none/dist/index.html' ), 'utf8' ).includes( 'class="buttons"' ), said( none ) );
 
 const inFolder = fresh( 'folder', [ [ 'https://lampwick.example', 'https://me.example/docs/' ], [ "	readers:", "	moved: { '/old/': '/install/' },\n	readers:" ] ] );
 const third = siteIn( inFolder, 'build' );

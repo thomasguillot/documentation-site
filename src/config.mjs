@@ -32,7 +32,6 @@ import { pathToFileURL } from 'node:url';
  * @property {string[]} [seeAlso] The slugs of other sites in family.json that belong with this one. The footer links to those that are out. Without it, it links to none.
  * @property {{ slug: string, relation: string, menu?: boolean, pages?: { here: string, there: string, file?: string }[] }} [related] Another site of the family. With `menu`, its name is the last link in the header once it is out. `pages` match, and `file` is where to read a page before that site is out.
  * @property {Demo[]} [demos] Demos that open in WordPress Playground: `blueprint` is the path of a blueprint in the repository. One is a button. Several need a `name` each, and are listed by name.
- * @property {boolean} [demoContent] With true, the line about the demos says that they come with demo content.
  * @property {Record< string, string >} [moved] Addresses that a page had before, such as { '/old/': '/new/' }. They redirect.
  * @property {{ title: string, pages: Page[] }[]} docs The sidebar. `doc` is a file in the docs/ folder of the product. A page without `href` is planned: it is listed, but not linked.
  * @property {Record< string, unknown >} [product] Facts such as the version, for a site that does not generate them.

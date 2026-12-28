@@ -142,9 +142,9 @@ A WordPress product can offer its demo as a WordPress of the visitor's own, with
 demos: [ { blueprint: 'blueprint.json' } ],
 ```
 
-It is the button "Try it in WordPress", beside the download, and above the docs. A line below says what happens: it opens WordPress Playground, which is another website, with a WordPress of the visitor's own, after about half a minute. Set `demoContent: true` when your blueprint adds content, and the line says so.
+It is the button "Try it in WordPress Playground", beside the download, and above the docs.
 
-With several, such as for three magazines, give each a `name`. The docs list them by name, and the home page shows them itself: `playground`, `tryIt` and `tryNote` in `documentation-site/site` are what it needs. A page that offers one demo only can name it on the button, as `<Buttons blueprint="blueprint.json" />`.
+With several, such as for three magazines, give each a `name`. The docs list them by name, and the home page shows them itself: `playground` and `tryIt` in `documentation-site/site` are what it needs. A page that offers one demo only can name it on the button, as `<Buttons blueprint="blueprint.json" />`.
 
 A site that had static copies in `generated/demo/` can delete them. Take `demos` out of the scripts in `package.json`, and send the old addresses somewhere:
 
