@@ -1,20 +1,25 @@
 ---
-import { playground, site } from '../lib/site';
+import { isListed, playground, site, tryIt, tryNote } from '../lib/site';
 
 const { demos } = site;
 ---
 
 { demos.length > 0 && (
 	<div class="demo-links">
-		<p>The demo opens at once, as a visitor sees it.{ demos.some( ( { blueprint } ) => blueprint ) && ' With WordPress in your browser you also get the editor, and it takes about 30 seconds to start.' }</p>
-		<ul class="demo-links__list" role="list">
-			{ demos.map( ( { href, name, blueprint } ) => (
-				<li>
-					{ name && <b>{ name }</b> }
-					<a class="button button--small" href={ href } aria-label={ name && `View the demo: ${ name }` }>View the demo</a>
-					{ blueprint && <a class="button button--small button--quiet" href={ playground( blueprint ) } aria-label={ name && `Try it in your browser: ${ name }` }>Try it in your browser</a> }
-				</li>
-			) ) }
-		</ul>
+		<p>{ tryNote }</p>
+		{ isListed( demos ) ? (
+			<ul class="demo-links__list" role="list">
+				{ demos.map( ( { name, blueprint }, index ) => (
+					<li>
+						<b>{ name }</b>
+						<a class:list={ [ 'button button--small', index > 0 && 'button--quiet' ] } href={ playground( blueprint ) } aria-label={ `${ tryIt }: ${ name }` }>{ tryIt }</a>
+					</li>
+				) ) }
+			</ul>
+		) : (
+			<p class="buttons">
+				{ demos.map( ( { text, blueprint }, index ) => <a class:list={ [ 'button button--small', index > 0 && 'button--quiet' ] } href={ playground( blueprint ) }>{ index ? text : tryIt }</a> ) }
+			</p>
+		) }
 	</div>
 ) }

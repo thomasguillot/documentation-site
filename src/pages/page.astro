@@ -15,6 +15,6 @@ const { Content, headings } = await render( page );
 ---
 
 <Docs title={ page.data.title } description={ page.data.description } headings={ headings } source={ page.data.source }>
-	{ `/${ page.data.path }/` === install && ! page.body?.includes( '](/demo/' ) && <DemoLinks /> }
+	{ `/${ page.data.path }/` === install && ! page.body?.includes( '](https://playground.wordpress.net/' ) && <DemoLinks /> }
 	<Content components={ components } />
 </Docs>

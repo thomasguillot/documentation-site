@@ -26,7 +26,7 @@ const lists = folders.map( ( folder ) => filesIn( folder ).filter( ( file ) => !
 const both = lists[ 0 ].filter( ( file ) => lists[ 1 ].includes( file ) );
 lists[ 0 ].filter( ( file ) => ! both.includes( file ) ).forEach( ( file ) => findings.push( `${ file } is gone` ) );
 lists[ 1 ].filter( ( file ) => ! both.includes( file ) ).forEach( ( file ) => findings.push( `${ file } is new` ) );
-const isPage = ( file ) => file.endsWith( '.html' ) && ! /^(demo|examples)\//.test( file );
+const isPage = ( file ) => file.endsWith( '.html' ) && ! file.startsWith( 'examples/' );
 for ( const file of both.filter( ( item ) => ! isPage( item ) ) ) {
 	const [ before, after ] = folders.map( ( folder ) => readFileSync( join( folder, file ) ) );
 	if ( ! before.equals( after ) ) {

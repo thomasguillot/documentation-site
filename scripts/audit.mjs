@@ -7,7 +7,7 @@ import { chromium } from 'playwright-core';
 import { loadSite, output, root } from '../src/config.mjs';
 import { serve } from './server.mjs';
 
-const { name, base, demos } = await loadSite();
+const { base } = await loadSite();
 const folder = join( root, output );
 if ( ! existsSync( folder ) ) {
 	console.error( 'There is no draft. Run "npm run draft".' );
@@ -65,29 +65,6 @@ for ( const path of [ '/', '/docs/', '/draft/components/' ] ) {
 	}
 }
 await paper.context().close();
-for ( const width of [ 1440, 390 ] ) {
-	const visitor = await browser.newContext( { viewport: { width, height: 900 }, reducedMotion: 'reduce' } );
-	const page = await visitor.newPage();
-	for ( const { href } of demos ) {
-		const say = ( problem ) => report( `${ width } ${ href }`, problem );
-		page.removeAllListeners();
-		page.on( 'console', ( message ) => message.type() === 'error' && say( message.text() ) );
-		page.on( 'request', ( request ) => /^https?:/.test( request.url() ) && ! request.url().startsWith( origin ) && say( 'asks another server, ' + request.url() ) );
-		await page.goto( origin + href );
-		await page.waitForTimeout( 800 );
-		if ( await page.evaluate( () => document.documentElement.scrollWidth > innerWidth ) ) {
-			say( 'scrolls sideways' );
-		}
-		if ( ! await page.getByRole( 'link', { name: 'Back to ' + name } ).isVisible() ) {
-			say( 'has no way back' );
-		}
-		if ( ( await visitor.cookies() ).length ) {
-			say( 'sets a cookie' );
-		}
-		checked++;
-	}
-	await visitor.close();
-}
 for ( const width of [ 1440, 390 ] ) {
 	const context = await browser.newContext( { viewport: { width, height: 900 }, javaScriptEnabled: false } );
 	const page = await context.newPage();

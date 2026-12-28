@@ -1,5 +1,5 @@
 // Turns the config of a site into one for Astro: the pages, the design, and the files for the host.
-import { copyFileSync, cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,12 +56,8 @@ const integration = ( site ) => ( {
 			}
 		},
 		'astro:build:done': async ( { dir } ) => {
-			const demo = join( root, 'generated/demo' );
-			if ( existsSync( demo ) ) {
-				cpSync( demo, new URL( 'demo', dir ), { recursive: true } );
-			}
-			if ( site.base ) {
-				for ( const file of [ 'demo', 'examples' ].flatMap( ( name ) => ( existsSync( new URL( name, dir ) ) ? readdirSync( new URL( name, dir ), { recursive: true } ).map( ( path ) => new URL( name + '/' + path, dir ) ) : [] ) ).filter( ( { pathname } ) => /\.(html|css)$/.test( pathname ) ) ) {
+			if ( site.base && existsSync( new URL( 'examples', dir ) ) ) {
+				for ( const file of readdirSync( new URL( 'examples', dir ), { recursive: true } ).map( ( path ) => new URL( 'examples/' + path, dir ) ).filter( ( { pathname } ) => /\.(html|css)$/.test( pathname ) ) ) {
 					const text = readFileSync( file, 'utf8' );
 					writeFileSync( file, file.pathname.endsWith( '.css' ) ? styleWithBase( text, site.base ) : withBase( text, site.base ) );
 				}

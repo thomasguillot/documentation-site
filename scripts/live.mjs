@@ -3,7 +3,7 @@
 import { chromium } from 'playwright-core';
 import { loadSite } from '../src/config.mjs';
 
-const { address, demos } = await loadSite();
+const { address } = await loadSite();
 const browser = await chromium.launch();
 const problems = new Set();
 const context = await browser.newContext();
@@ -16,7 +16,7 @@ page.on( 'request', ( request ) => {
 		problems.add( 'It runs something of the host, ' + url.pathname );
 	}
 } );
-for ( const path of [ '/', '/docs/', ...demos.map( ( { href } ) => href ) ] ) {
+for ( const path of [ '/', '/docs/' ] ) {
 	const response = await page.goto( address + path ).catch( () => null );
 	if ( ! response?.ok() ) {
 		problems.add( `${ path } answers ${ response?.status() ?? 'nothing' }` );

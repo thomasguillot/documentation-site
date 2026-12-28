@@ -243,6 +243,22 @@ for ( const [ key, css, files, expected ] of [
 	test( key + ' gets a clear message', answer.status !== 0 && expected.test( said( answer ) ) && ! /\n\s+at /.test( said( answer ) ), said( answer ) );
 }
 
+/* Demos in WordPress Playground, and the addresses of static demos from before. */
+
+const offering = fresh( 'demos', [ [ "	readers:", "	demos: [ { blueprint: 'blueprint.json' }, { blueprint: 'shop.json', text: 'Try it with a shop' } ],\n	moved: { '/demo': '/', '/demo/*': '/' },\n	readers:" ] ] );
+const offered = siteIn( offering, 'build' );
+const offeredFile = ( file ) => ( offered.status ? '' : readFileSync( join( offering, 'dist', file ), 'utf8' ) );
+const toPlayground = 'https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/example/lampwick/main/';
+test( 'a demo has one button, and each other one a link', [ 'docs/index.html', 'install/index.html' ].every( ( file ) => [ 'blueprint.json', 'shop.json' ].every( ( blueprint ) => offeredFile( file ).split( toPlayground + blueprint ).length === 2 ) ) && offeredFile( 'docs/index.html' ).includes( '>Try it in WordPress</a>' ) && offeredFile( 'docs/index.html' ).includes( '>Try it with a shop</a>' ), said( offered ) );
+test( 'the old addresses of static demos redirect to the home page', ! offered.status && offeredFile( '_redirects' ) === '/demo / 301\n/demo/* / 301\n', said( offered ) );
+for ( const [ index, [ name, demos, expected ] ] of [
+	[ 'a static demo from before', "[ { href: '/demo/' } ]", /The demo \/demo\/ in "demos" has no "blueprint"/ ],
+	[ 'a second demo without words', "[ { blueprint: 'a.json' }, { blueprint: 'b.json' } ]", /b\.json in "demos" needs a "text"/ ],
+].entries() ) {
+	const answer = siteIn( fresh( 'demos-' + index, [ [ "	readers:", `	demos: ${ demos },\n	readers:` ] ] ), 'build' );
+	test( name + ' gets a clear message', answer.status !== 0 && expected.test( said( answer ) ) && ! /\n\s+at /.test( said( answer ) ), said( answer ) );
+}
+
 const inFolder = fresh( 'folder', [ [ 'https://lampwick.example', 'https://me.example/docs/' ], [ "	readers:", "	moved: { '/old/': '/install/' },\n	readers:" ] ] );
 const third = siteIn( inFolder, 'build' );
 test( 'a site in a folder builds', third.status === 0 && ! third.stdout.includes( ' 0 links' ), said( third ) );

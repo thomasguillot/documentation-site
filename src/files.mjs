@@ -76,7 +76,7 @@ export function stamp( part, names ) {
 /** The parts of generated/ that are older than the products they show. */
 export function outdated() {
 	const versions = readJson( 'generated/data/sources.json', {} );
-	return Object.entries( readJson( RECORD, {} ) ).flatMap( ( [ command, made ] ) => Object.entries( made ).filter( ( [ name, version ] ) => version !== versions[ name ] ).map( ( [ name, version ] ) => `generated/ shows ${ name } ${ version }, and the source is ${ versions[ name ] }: run "npm run ${ command }"` ) );
+	return Object.entries( readJson( RECORD, {} ) ).filter( ( [ command ] ) => command !== 'demos' ).flatMap( ( [ command, made ] ) => Object.entries( made ).filter( ( [ name, version ] ) => version !== versions[ name ] ).map( ( [ name, version ] ) => `generated/ shows ${ name } ${ version }, and the source is ${ versions[ name ] }: run "npm run ${ command }"` ) );
 }
 
 /** What a build is made from, as one value. A build that carries another one is older than the source. */

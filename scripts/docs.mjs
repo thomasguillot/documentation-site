@@ -76,7 +76,6 @@ for ( const page of pages ) {
 	written.push( { hidden, page, path, file, say, title: read.title, description: read.description, read } );
 }
 
-const demos = new Map( site.demos.filter( ( { blueprint } ) => blueprint ).map( ( { href, blueprint } ) => [ `/${ site.repository.split( '/' ).at( -1 ) }/${ site.branch }/${ blueprint }`, href ] ) );
 const about = new Map( written.map( ( { page, description } ) => [ page.href, description ] ) );
 const search = [];
 /** For one drawing. */
@@ -166,7 +165,6 @@ for ( const { hidden, page, path, file, say, title, description, read } of writt
 		checkSlot,
 		picture,
 		link,
-		demo: ( address ) => demos.get( address.match( /^https:\/\/playground\.wordpress\.net\/\?blueprint-url=https:\/\/raw\.githubusercontent\.com\/[^/]+(.+)$/ )?.[ 1 ] ),
 		about: ( href ) => about.get( href ) ?? '',
 		isReference: file === 'docs/reference.md',
 		say: once,

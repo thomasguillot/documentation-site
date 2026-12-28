@@ -130,7 +130,6 @@ export function readPage( text ) {
  * @param {( name: string, values: Map< string, string > ) => string | undefined} options.checkSlot What is wrong with the values.
  * @param {( url: string, alt: string, line: number ) => string | null} options.picture Returns the name of an import.
  * @param {( url: string, line: number ) => { href: string } | { to: string, path: string }} options.link
- * @param {( address: string ) => string | undefined} options.demo Where the static copy of a demo in WordPress Playground is.
  * @param {( href: string ) => string} options.about The description of a page.
  * @param {boolean} options.isReference Every table is wide.
  * @param {( problem: string, line: number ) => void} options.say
@@ -270,13 +269,6 @@ export function renderPage( page, options ) {
 			return `${ fence }\n${ node.value }\n${ fence }`;
 		}
 
-		/** A line that offers a demo in WordPress Playground. The site has a copy that opens at once, which comes first. */
-		function demoLine( node ) {
-			const [ first, ...rest ] = node.children;
-			const href = ! isSearch && first?.type === 'link' && options.demo( first.url );
-			return href ? `**${ inside( first.children, from( first ) + 1, to( first.children.at( -1 ) ) ) }**${ inside( rest, to( first ), to( node ) ) }: [View the demo](${ destination( href ) }) or [Try it in your browser](${ destination( first.url ) })` : '';
-		}
-
 		function render( node ) {
 			switch ( node.type ) {
 				case 'code': return code( node );
@@ -295,11 +287,6 @@ export function renderPage( page, options ) {
 				case 'definition': {
 					const target = isSearch ? {} : options.link( node.url, line( node ) );
 					return target.href && target.href !== node.url ? `[${ letters( node.label ) }]: ${ destination( target.href ) }` : gap( from( node ), to( node ) );
-				}
-				case 'listItem': {
-					const [ first, ...rest ] = node.children;
-					const demo = first?.type === 'paragraph' && demoLine( first );
-					return demo ? gap( from( node ), from( first ) ) + demo + inside( rest, to( first ), to( node ) ) : whole( node );
 				}
 				default: return whole( node );
 			}

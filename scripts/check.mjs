@@ -32,36 +32,6 @@ for ( const file of files.filter( ( name ) => name.startsWith( 'examples/' ) && 
 	}
 }
 
-const inDemo = new Set( files.filter( ( name ) => name.startsWith( 'demo/' ) ).map( ( name ) => '/' + name ) );
-for ( const file of [ ...inDemo ].filter( ( name ) => /\.(html|css|js)$/.test( name ) ) ) {
-	const text = readIn( file );
-	const say = ( problem ) => problems.push( `${ file }: ${ problem }` );
-	if ( /^[\s*]*(Author|Author URI):/m.test( text ) ) {
-		say( 'names an author' );
-	}
-	if ( /\/\/(localhost|127\.0\.0\.1)[:/"]|\/Users\/|demo\.invalid/.test( text ) ) {
-		say( 'has a local address' );
-	}
-	if ( ! file.endsWith( '.html' ) ) {
-		continue;
-	}
-	if ( ! /<meta name="robots" content="noindex/.test( text ) || ! text.includes( 'About this demo' ) ) {
-		say( 'can be found by search engines, or has no way back' );
-	}
-	if ( /<form[^>]*\saction=/.test( text ) ) {
-		say( 'has a form that sends' );
-	}
-	for ( const [ , address ] of text.matchAll( /\s(?:href|src|poster)=["'](\/[^"'#?]*)/g ) ) {
-		const route = address.slice( site.base.length );
-		if ( route !== '/' && ! inDemo.has( route.endsWith( '/' ) ? route + 'index.html' : route ) ) {
-			say( 'leads nowhere, ' + address );
-		}
-	}
-	for ( const [ , list ] of text.matchAll( /\ssrcset=["']([^"']+)/g ) ) {
-		list.split( /,\s+/ ).map( ( item ) => item.trim().split( ' ' )[ 0 ] ).filter( ( address ) => ! inDemo.has( address.slice( site.base.length ) ) ).forEach( ( address ) => say( 'has no picture ' + address ) );
-	}
-}
-
 const lookFile = join( root, 'look.css' );
 if ( existsSync( lookFile ) ) {
 	const inPackage = [ 'neutral', 'site' ].map( ( name ) => readFileSync( new URL( `../src/styles/${ name }.css`, import.meta.url ), 'utf8' ) ).join( '' );
@@ -80,7 +50,7 @@ for ( const to of Object.values( site.moved ) ) {
 }
 
 const notOut = site.out ? site.family.filter( ( { out } ) => ! out ) : [];
-const pages = files.filter( ( file ) => file.endsWith( '.html' ) && ! /^(examples|demo)\//.test( file ) );
+const pages = files.filter( ( file ) => file.endsWith( '.html' ) && ! file.startsWith( 'examples/' ) );
 const titles = new Set();
 let links = 0;
 for ( const file of pages ) {

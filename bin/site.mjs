@@ -18,13 +18,16 @@ const COMMANDS = {
 	docs: 'Turns the docs of the product into pages',
 	parts: 'Takes live parts and pictures of patterns from a WordPress theme',
 	examples: 'Renders blocks of a WordPress plugin in themes',
-	demos: 'Saves the demo sites of a WordPress theme as static pages',
 	social: 'Draws images/social.png from social.mjs',
 	family: 'Compares family.json, and the files that sites share, with the sites in the folders beside this one',
 	compare: 'Compares two builds, page by page: site compare old new',
 	update: 'Takes the newest version of this package, and says what it changes for visitors',
 };
 const [ command, ...names ] = process.argv.slice( 2 );
+if ( command === 'demos' ) {
+	console.error( 'There are no static demos any more. A demo opens in WordPress Playground: take "demos" out of the scripts in package.json.' );
+	process.exit( 1 );
+}
 if ( ! COMMANDS[ command ] ) {
 	console.log( 'site <command>\n\n' + Object.entries( COMMANDS ).map( ( [ name, text ] ) => `  ${ name.padEnd( 10 ) }${ text }` ).join( '\n' ) );
 	process.exit( command ? 1 : 0 );

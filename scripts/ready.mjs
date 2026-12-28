@@ -1,4 +1,4 @@
-// Checks what a build promises about the world outside, before it is published: downloads, demos, sources on GitHub, the other sites
+// Checks what a build promises about the world outside, before it is published: downloads, blueprints, sources on GitHub, the other sites
 // of the family, and the addresses that the published site has today. Run "npm run build" first.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,7 +19,7 @@ if ( ! out ) {
 	problems.push( 'The site is not marked as out in family.json' );
 }
 const outside = new Map();
-for ( const file of readdirSync( dist, { recursive: true } ).map( String ).filter( ( name ) => name.endsWith( '.html' ) && ! /^(examples|demo)\//.test( name ) ) ) {
+for ( const file of readdirSync( dist, { recursive: true } ).map( String ).filter( ( name ) => name.endsWith( '.html' ) && ! name.startsWith( 'examples/' ) ) ) {
 	for ( const [ , href ] of readFileSync( join( dist, file ), 'utf8' ).matchAll( /<a\s[^>]*?href="(https?:[^"]+)"/g ) ) {
 		const url = new URL( href.replaceAll( '&amp;', '&' ) );
 		if ( ! url.href.startsWith( address + '/' ) ) {

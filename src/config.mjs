@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 /**
  * @typedef {{ text: string, href?: string, doc?: string, keywords?: string, [ key: string ]: unknown }} Page
- * @typedef {{ href: string, name?: string, seed?: string, search?: string, blueprint?: string }} Demo
+ * @typedef {{ blueprint: string, name?: string, text?: string }} Demo
  * @typedef {{ slug: string, name: string, address: string, tagline: string, port: number, out: boolean }} Member
  *
  * @typedef {object} Config
@@ -31,7 +31,7 @@ import { pathToFileURL } from 'node:url';
  * @property {{ text: string, href: string }[]} [links] More links in the footer.
  * @property {string[]} [seeAlso] The slugs of other sites in family.json that belong with this one. The footer links to those that are out. Without it, it links to none.
  * @property {{ slug: string, relation: string, menu?: boolean, pages?: { here: string, there: string, file?: string }[] }} [related] Another site of the family. With `menu`, its name is the last link in the header once it is out. `pages` match, and `file` is where to read a page before that site is out.
- * @property {Demo[]} [demos] Static copies of demo sites, in generated/demo/.
+ * @property {Demo[]} [demos] Demos that open in WordPress Playground: `blueprint` is the path of a blueprint in the repository. The first one is the button, and each other one is a link that says its `text`. With a `name` on every one of several, they are listed by name.
  * @property {Record< string, string >} [moved] Addresses that a page had before, such as { '/old/': '/new/' }. They redirect.
  * @property {{ title: string, pages: Page[] }[]} docs The sidebar. `doc` is a file in the docs/ folder of the product. A page without `href` is planned: it is listed, but not linked.
  * @property {Record< string, unknown >} [product] Facts such as the version, for a site that does not generate them.
@@ -78,6 +78,15 @@ export function complete( config ) {
 	const { address, base } = addressOf( site.address );
 	if ( site.docs.some( ( { pages } ) => pages.some( ( { doc } ) => doc ) ) && ! site.sources[ site.slug ] ) {
 		throw new Error( `"sources" has no "${ site.slug }". The docs come from the source with the slug of the site, so change both together.` );
+	}
+	site.demos.forEach( ( { blueprint, href, name }, index ) => {
+		if ( ! blueprint ) {
+			throw new Error( `The demo ${ name ?? href ?? index + 1 } in "demos" has no "blueprint". There are no static demos any more: name its blueprint, or take it out.` );
+		}
+	} );
+	const unsaid = ! site.demos.every( ( { name } ) => name ) && site.demos.slice( 1 ).find( ( { text } ) => ! text );
+	if ( unsaid ) {
+		throw new Error( `The demo ${ unsaid.blueprint } in "demos" needs a "text", which its link says, such as "Try it with a shop".` );
 	}
 	const stranger = site.seeAlso.find( ( slug ) => slug === site.slug || ! family.some( ( member ) => member.slug === slug ) );
 	if ( stranger ) {

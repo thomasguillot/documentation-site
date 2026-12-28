@@ -12,7 +12,7 @@ A website for your product, made from the Markdown you already have: a home page
 - **Pages that are light and work for everybody.** Every page reads without JavaScript. The search arrives when somebody searches. The audit checks accessibility on every page, in four widths.
 - **Text for programs:** every page as Markdown, and [llms.txt](https://llmstxt.org) to find them.
 - **Checks that stop mistakes:** a dead link, a missing picture, a page that is in no menu, a download that does not answer.
-- **For WordPress:** the design taken from a theme.json, live blocks and patterns, styles that visitors can try, and demo sites as static pages.
+- **For WordPress:** the design taken from a theme.json, live blocks and patterns, styles that visitors can try, and demos in WordPress Playground.
 
 ## Start
 
@@ -132,7 +132,28 @@ Run `npx site` for the list. The most useful ones:
 
 The ones that open a browser need it once: `npx playwright-core install chromium`.
 
-`parts`, `examples` and `demos` are for WordPress products, and for people who read the code: the start of each script says which files it needs. `sources` runs the commands under `build` in your config, and `demos` runs a script of the product. Use them only with products that you trust.
+`parts` and `examples` are for WordPress products, and for people who read the code: the start of each script says which files it needs. `sources` runs the commands under `build` in your config. Use them only with products that you trust.
+
+## Demos in WordPress Playground
+
+A WordPress product can offer its demo as a WordPress of the visitor's own, with [WordPress Playground](https://wordpress.org/playground/). Put a blueprint in the repository of the product, on its main `branch`, and name it in `site.config.mjs`:
+
+```js
+demos: [
+	{ blueprint: 'blueprint.json' },
+	{ blueprint: 'blueprint-shop.json', text: 'Try it with a shop' },
+],
+```
+
+The first one is the button "Try it in WordPress", beside the download, and above the docs. Each other one is a quieter link with its `text`. A line below says what happens: a WordPress opens with the demo content, after about half a minute, and it runs only in their browser.
+
+With a `name` on every one of several, such as for three magazines, the docs list them by name, and the home page shows them itself: `playground`, `tryIt` and `tryNote` in `documentation-site/site` are what it needs. A page that offers one demo only can name it on the button, as `<Buttons blueprint="blueprint.json" />`.
+
+A site that had static copies in `generated/demo/` can delete them. Take `demos` out of the scripts in `package.json`, and send the old addresses somewhere:
+
+```js
+moved: { '/demo': '/', '/demo/*': '/' },
+```
 
 ## Text for programs
 
