@@ -1,17 +1,20 @@
 ---
+import Spine from './Spine.astro';
 import { favicon, here, linkTo, mark, markDark, menu, pages, related, site } from '../lib/site';
 
 const pathname = here( Astro.url );
 const isListed = menu.some( ( { href } ) => href === pathname );
 const isDoc = pages.some( ( { href } ) => href === pathname );
+const beside = site.related?.spine && related;
 ---
 
-<header class="head">
+{ beside && <Spine /> }
+<header class:list={ [ 'head', beside && 'head--beside' ] }>
 	<div class="wrap head__in">
-		<a class:list={ [ 'wordmark', mark && 'wordmark--marked' ] } href="/" aria-current={ pathname === '/' ? 'page' : undefined }>{ mark && <img class={ markDark ? 'mark-light' : undefined } src={ favicon.svg ? '/mark.svg' : '/favicon.svg' } alt="" width="32" height="32" /> }{ mark && markDark && <img class="mark-dark" src="/mark-dark.svg" alt="" width="32" height="32" /> }<b>{ site.name }</b>{ site.kind && <Fragment>{ ' ' }<span>{ site.kind }</span></Fragment> }</a>
+		<a class:list={ [ 'wordmark', mark && 'wordmark--marked' ] } href="/" aria-current={ pathname === '/' ? 'page' : undefined }>{ mark && <img class={ markDark ? 'mark-light' : undefined } src={ favicon.svg ? '/mark.svg' : '/favicon.svg' } alt="" width="32" height="32" /> }{ mark && markDark && <img class="mark-dark" src="/mark-dark.svg" alt="" width="32" height="32" /> }<b>{ site.name }</b>{ site.kind && ! beside && <Fragment>{ ' ' }<span>{ site.kind }</span></Fragment> }</a>
 		<nav class="menu" aria-label="Main">
 			{ menu.map( ( { text, href } ) => <a href={ href } aria-current={ href === pathname ? 'page' : href === '/docs/' && isDoc && ! isListed ? 'true' : undefined }>{ text }</a> ) }
-			{ site.related?.menu && related && <a href={ linkTo( related.slug ) }>{ related.name }</a> }
+			{ site.related?.menu && related && ! beside && <a href={ linkTo( related.slug ) }>{ related.name }</a> }
 		</nav>
 		<button type="button" class="search-button" data-open-search={ site.name } aria-haspopup="dialog" aria-label="Search" title="Search">
 			<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 4 11.6l4.5 4.5 1.1-1.1-4.5-4.5A6.5 6.5 0 0 0 10.5 4Zm0 1.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" fill="currentColor" /></svg>		</button>

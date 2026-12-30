@@ -30,7 +30,7 @@ import { pathToFileURL } from 'node:url';
  * @property {{ text: string, href: string }} [menu] The first link in the header.
  * @property {{ text: string, href: string }[]} [links] More links in the footer.
  * @property {string[]} [seeAlso] The slugs of other sites in family.json that belong with this one. The footer links to those that are out. Without it, it links to none.
- * @property {{ slug: string, relation: string, menu?: boolean, pages?: { here: string, there: string, file?: string }[] }} [related] Another site of the family. With `menu`, its name is the last link in the header once it is out. `pages` match, and `file` is where to read a page before that site is out.
+ * @property {{ slug: string, relation: string, menu?: boolean, spine?: boolean, pages?: { here: string, there: string, file?: string }[] }} [related] Another site of the family. With `menu`, its name is the last link in the header once it is out. With `spine`, once it is out, it is a spine along the left edge of every page instead, and a bar along the bottom of a phone. The name of this site then stands alone in the header, without its kind, and the search is at the far end. `pages` match, and `file` is where to read a page before that site is out.
  * @property {Demo[]} [demos] Demos that open in WordPress Playground: `blueprint` is the path of a blueprint in the repository. One is a button. Several need a `name` each, and are listed by name.
  * @property {Record< string, string >} [moved] Addresses that a page had before, such as { '/old/': '/new/' }. They redirect.
  * @property {{ title: string, pages: Page[] }[]} docs The sidebar. `doc` is a file in the docs/ folder of the product. A page without `href` is planned: it is listed, but not linked.

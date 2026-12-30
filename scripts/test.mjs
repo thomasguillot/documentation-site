@@ -114,6 +114,17 @@ writeFileSync( join( lookless, 'look.css' ), ':root {\n	--primry: red;\n}\n' );
 const look = siteIn( lookless, 'build' );
 test( 'a token with a wrong name is noticed', look.status !== 0 && look.stderr.includes( 'look.css sets --primry' ), said( look ) );
 
+/* A spine for the other site. */
+
+const beside = fresh( 'spine', [ [ "	readers:", "	related: { slug: 'wick', relation: 'Wick goes with it.', menu: true, spine: true, pages: [ { here: '/install/', there: '/fit/' } ] },\n	readers:" ] ] );
+writeFileSync( join( beside, 'family.json' ), JSON.stringify( [ { slug: 'wick', name: 'Wick', address: 'https://wick.example', tagline: 'Another small thing.', port: 4499, out: false } ] ) );
+const spined = siteIn( beside, 'build' );
+const installed = spined.status ? '' : readFileSync( join( beside, 'dist/install/index.html' ), 'utf8' );
+const [ header ] = installed.match( /<header[\s\S]*?<\/header>/ ) ?? [ '' ];
+test( 'a spine leads to the matching page, with the name and the tagline of the other site', /<nav class="spine" aria-label="Related site">\s*<a href="https:\/\/wick\.example\/fit\/"><b>Wick<\/b> <span>Another small thing<\/span>/.test( installed ), said( spined ) );
+test( 'the name then stands alone in the header, and the menu has no link to the other site', header !== '' && ! header.includes( '<span>app</span>' ) && ! header.includes( 'wick.example' ), header );
+test( 'a site without a spine has none', ! htmlIn( plain ).some( ( html ) => html.includes( 'class="spine"' ) ) );
+
 /* The mark in the header, and the favicon. */
 
 const drawn = ( color ) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="${ color }" d="M0 0h32v32H0z"/></svg>`;

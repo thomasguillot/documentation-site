@@ -178,6 +178,8 @@ Give each one the same `family.json`: a list with `slug`, `name`, `address`, `ta
 
 Two sites that belong together can name each other in `related` in `site.config.mjs`. The footer then leads to the matching page of the other one, and with `menu: true` its name is the last link in the header.
 
+With `spine: true` the other site has a spine of its own: a strip along the left edge of every page, with its name and its tagline, that leads to the matching page. On a phone it is a bar along the bottom, which leaves while somebody scrolls down and comes back when they scroll up. The name of this site then stands alone in the header, without its kind, and the search is at the far end. The spine takes the place of the menu link. Its colors are `--spine-background` and `--spine-foreground`, and without them it takes those of the text, turned around.
+
 ## Take part
 
 Found something wrong? [Open an issue](https://github.com/thomasguillot/documentation-site/issues). To change something, see [AGENTS.md](AGENTS.md) for how the package is built and tested.

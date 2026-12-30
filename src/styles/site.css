@@ -48,6 +48,7 @@
 	:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
 	::selection { background: var(--foreground); color: var(--background); }
 	code, pre { font-family: var(--font-mono); }
+	:root { --spine-background: var(--foreground); --spine-foreground: var(--background); --spine-size: 3.5rem; }
 }
 
 :root { --motion-press: 160ms; --motion-hover: 125ms; --motion-large: 300ms; --motion-leave: 150ms; --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1); --motion-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); }
@@ -85,6 +86,22 @@ astro-static-slot, astro-slot { display: contents; }
 	.search-button:hover { background: var(--accent); }
 }
 .search-button[aria-busy] { cursor: progress; }
+.spine { background: var(--spine-background); color: var(--spine-foreground); inset: 0 auto 0 0; position: fixed; width: var(--spine-size); z-index: 40; }
+.spine a { align-items: center; color: inherit; display: flex; height: 100%; overflow: hidden; text-decoration: none; width: 100%; writing-mode: vertical-rl; }
+.spine a:focus-visible { outline-color: currentColor; outline-offset: -6px; }
+.spine b { font-family: var(--menu-font); font-size: 2.125rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1; padding-inline-start: 1.25rem; text-transform: uppercase; white-space: nowrap; }
+.spine span { font-family: var(--font-ui); font-size: 0.9375rem; font-weight: 500; line-height: 1.3; margin-inline-start: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spine svg { flex: none; margin-inline: auto 1.25rem; }
+@media (hover: hover) and (pointer: fine) {
+	.spine a:hover span { text-decoration: underline; text-underline-offset: 0.3em; }
+}
+.head--beside .head__in { max-width: none; padding-inline: 0; }
+.head--beside .search-button { align-self: stretch; border-inline-start: var(--header-line); border-radius: 0; height: auto; margin: 0 0 0 auto; width: var(--header-height); }
+.head--beside .search-button:focus-visible { outline-offset: -5px; }
+@media screen and (min-width: 761px) {
+	body:has(> .spine) { padding-inline-start: var(--spine-size); }
+	body:has(> .spine) > .skip { inset-inline-start: var(--spine-size); }
+}
 .style-bar { background: var(--foreground); color: var(--background); font-family: var(--font-ui); font-size: 1rem; font-weight: 600; }
 .style-bar .wrap { align-items: center; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; justify-content: center; padding-block: 0.5rem; }
 
@@ -411,6 +428,18 @@ body:has(#nd-docs-layout) .foot { margin-block-start: 0; }
 	.picker-bar { inset-block-start: 0; }
 	.picker-bar .picker { font-size: 1rem; }
 	.picker :is(span, [role="tab"]) { padding-inline: 0.5rem; }
+	.head--beside .menu { border-block-start: var(--header-line); margin-inline: 0; width: 100%; }
+	.head--beside .search-button { min-height: 3.75rem; width: 3.75rem; }
+}
+@media screen and (max-width: 760px) {
+	html:has(.spine) { scroll-padding-block-end: calc(var(--spine-size) + env(safe-area-inset-bottom)); }
+	body:has(> .spine) { padding-block-end: calc(var(--spine-size) + env(safe-area-inset-bottom)); }
+	.spine { height: calc(var(--spine-size) + env(safe-area-inset-bottom)); inset: auto 0 0; padding-block-end: env(safe-area-inset-bottom); width: auto; }
+	.spine.is-away:not(:has(:focus-visible)) { translate: 0 100%; }
+	.spine a { writing-mode: horizontal-tb; }
+	.spine b { font-size: 1.75rem; padding-inline-start: var(--edge); }
+	.spine span { font-size: 0.875rem; margin-inline-start: 0.75rem; }
+	.spine svg { margin-inline: auto var(--edge); }
 }
 @media (max-height: 480px) {
 	.picker-bar, .docs-bar { position: static; }
@@ -419,6 +448,11 @@ body:has(#nd-docs-layout) .foot { margin-block-start: 0; }
 	.menu a, .docs-nav a, .starts a, [data-card], .picker span { transition: background-color var(--motion-hover) ease, border-color var(--motion-hover) ease, color var(--motion-hover) ease; }
 	.button, .search-button { transition: var(--button-motion); }
 	:is(.button, .search-button):active { scale: var(--button-press-scale); transition: var(--button-press-motion); translate: 0 var(--button-press-move); }
+	.spine { transition: translate var(--motion-large) var(--motion-ease-out); }
+	.spine svg { transition: translate var(--motion-press) var(--motion-ease-out); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+	.spine a:hover svg { translate: 0.1875rem -0.1875rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
 	[class*='duration-'], .shiki.has-focused .line { transition-duration: var(--motion-hover) !important; }
@@ -428,14 +462,14 @@ body:has(#nd-docs-layout) .foot { margin-block-start: 0; }
 }
 @media (forced-colors: active) {
 	.samples .button[aria-pressed="true"] { outline: 2px solid CanvasText; }
-	.label, .wordmark, .picker, .band, .button, .shot, .starts a, #nd-page [data-card], .search-button, .docs-bar button, .docs-nav__close, .copy, .text figure.shiki { border: 1px solid CanvasText; }
+	.label, .wordmark, .picker, .band, .button, .shot, .starts a, #nd-page [data-card], .search-button, .docs-bar button, .docs-nav__close, .copy, .spine, .text figure.shiki { border: 1px solid CanvasText; }
 	.highlight { background: Canvas; border: 1px solid CanvasText; display: inline-block; }
 	.picker :is(input:checked + span, [aria-selected="true"]), .docs-nav [aria-current], #nd-toc [aria-current] { text-decoration: underline 3px; }
 }
 @media print {
 	:root:root { color-scheme: light; --accent: #fff; --background: #fff; --border: #999; --brand: #fff; --brand-foreground: #000; --card: #fff; --card-foreground: #000; --code-background: #fff; --code-shadow: none; --destructive: #000; --foreground: #000; --link: #000; --muted: #fff; --muted-foreground: #444; --primary: #000; }
 	body { background: #fff; color: #000; }
-	.skip, .menu, .search-button, .style-bar, .picker, .docs-bar, .docs-nav, .docs-toc, #nd-toc, .copy, .buttons .button, [data-try], [data-interactive], .demo-links, .parts, #nd-page > .docs-source + div { display: none !important; }
+	.skip, .spine, .menu, .search-button, .style-bar, .picker, .docs-bar, .docs-nav, .docs-toc, #nd-toc, .copy, .buttons .button, [data-try], [data-interactive], .demo-links, .parts, #nd-page > .docs-source + div { display: none !important; }
 	.head { position: static; }
 	#nd-docs-layout { display: block; }
 	#nd-page { max-width: none; padding: 1.5rem 0 0; }

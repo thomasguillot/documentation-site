@@ -1,0 +1,31 @@
+---
+import { counterpart, here, related } from '../lib/site';
+
+const tagline = related!.tagline.replace( /\.$/, '' );
+---
+
+<nav class="spine" aria-label="Related site">
+	<a href={ counterpart( here( Astro.url ) ) }><b>{ related!.name }</b>{ ' ' }<span>{ tagline }</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2.4" /></svg></a>
+</nav>
+
+<script>
+	const spine = document.querySelector( '.spine' )!;
+	let last = scrollY;
+	let turn = last;
+	let down = false;
+	// On a phone the spine is a bar along the bottom, which leaves while somebody reads on.
+	addEventListener( 'scroll', () => {
+		const max = document.documentElement.scrollHeight - innerHeight;
+		const y = Math.min( Math.max( scrollY, 0 ), max );
+		if ( y !== last && y > last !== down ) {
+			down = y > last;
+			turn = last;
+		}
+		if ( y < 80 || y > max - 80 ) {
+			spine.classList.remove( 'is-away' );
+		} else if ( Math.abs( y - turn ) > 12 ) {
+			spine.classList.toggle( 'is-away', down );
+		}
+		last = y;
+	}, { passive: true } );
+</script>
